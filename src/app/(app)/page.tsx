@@ -1,6 +1,6 @@
 import { locales, getLocale, getT } from "@/i18n";
 import { createClient } from "@/lib/supabase/server";
-import { setLocale, signOut } from "./actions";
+import { setLocale, signOut } from "../actions";
 
 export default async function Home() {
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
