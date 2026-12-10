@@ -42,3 +42,6 @@ next-env.d.ts
 
 # generated code graph, rebuilt by the SessionStart hook (.claude/settings.json)
 graphify-out/
+
+# python
+__pycache__/
