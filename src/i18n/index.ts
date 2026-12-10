@@ -37,6 +37,8 @@ const en = {
   mailSent: "Email sent.", mailFailed: "Could not send the email.", mailInvalid: "Check the address, subject and message.", sendEmail: "Send email", sendQuoteEmail: "Send quote by email",
   to: "To", subject: "Subject", message: "Message", templates: "Email templates", templateName: "Template name", newTemplate: "Add template", useTemplate: "Use template",
   templateHint: "Placeholders: {{name}} (contact), {{company}}. Plain text.", syncNote: "Sync imports emails to or from your contacts (last 30 days on first run).",
+  openWhatsApp: "Open WhatsApp", whatsappStarted: "WhatsApp chat started", noPhoneForWhatsApp: "Add a valid phone number to use WhatsApp.", templatePick: "Template (used for email and WhatsApp)",
+  whatsappHint: "Opens WhatsApp with the message below. Nothing is sent until you press send there.", whatsappMessage: "WhatsApp message",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -78,7 +80,8 @@ const ptPT: Dict = {
   mailSent: "Email enviado.", mailFailed: "Não foi possível enviar o email.", mailInvalid: "Verifique o endereço, o assunto e a mensagem.", sendEmail: "Enviar email", sendQuoteEmail: "Enviar orçamento por email",
   to: "Para", subject: "Assunto", message: "Mensagem", templates: "Modelos de email", templateName: "Nome do modelo", newTemplate: "Adicionar modelo", useTemplate: "Usar modelo",
   templateHint: "Campos: {{name}} (contacto), {{company}}. Texto simples.", syncNote: "A sincronização importa os emails de e para os seus contactos (últimos 30 dias na primeira vez).",
-
+  openWhatsApp: "Abrir WhatsApp", whatsappStarted: "Conversa WhatsApp iniciada", noPhoneForWhatsApp: "Adicione um telefone válido para usar o WhatsApp.", templatePick: "Modelo (usado no email e no WhatsApp)",
+  whatsappHint: "Abre o WhatsApp com a mensagem abaixo. Nada é enviado até carregar em enviar lá.", whatsappMessage: "Mensagem de WhatsApp",
 };
 
 const dictionaries: Record<"pt-PT" | "en", Dict> = { "pt-PT": ptPT, en };

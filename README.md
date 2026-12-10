@@ -4,7 +4,7 @@ CRM for selling websites to businesses. Next.js (App Router, TypeScript, Tailwin
 
 - Languages: pt-PT (default) and English, switched with the `lang` cookie (`src/i18n`).
 - Tenant-ready: every business table carries `organization_id` and Row Level Security (`supabase/migrations`).
-- Features: contacts and companies (CSV import/export, GDPR export and delete), sales pipeline (kanban, one-off plus monthly value), tasks and calendar, quotes with `YYYY/NNN` numbering and PDF export, company details in `/settings`, mailbox integration (Gmail): send quotes and templated emails from your own mailbox, log them on the contact timeline, and sync mail to/from your contacts on demand.
+- Features: contacts and companies (CSV import/export, GDPR export and delete), sales pipeline (kanban, one-off plus monthly value), tasks and calendar, quotes with `YYYY/NNN` numbering and PDF export, company details in `/settings`, mailbox integration (Gmail): send quotes and templated emails from your own mailbox, log them on the contact timeline, and sync mail to/from your contacts on demand, WhatsApp click-to-chat (opens WhatsApp with the contact's number and a template message, logs that a chat was started).
 - Quotes are not invoices: invoicing needs AT-certified software and is out of scope.
 - Code map: `graphify-out/GRAPH_REPORT.md` is generated, not committed. A SessionStart hook (`.claude/settings.json`) rebuilds it with `graphify update .` (AST only; SQL files are not in the graph).
 - Backlog: ClickUp space "MyCRM".
@@ -37,3 +37,7 @@ npm run build
 In Google Cloud Console (free, no billing needed): create a project, enable the **Gmail API**, configure the OAuth consent screen (choose **Internal** if the account is Google Workspace, otherwise **External** and then publish it to **In production** so the login does not expire every 7 days; you will see an "unverified app" warning once, which is expected for a private single-user app), add scopes `gmail.send` and `gmail.readonly`, and create an OAuth client of type **Web application** with redirect URI `<site>/api/google/callback`. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `TOKEN_ENCRYPTION_KEY` (see `.env.example`) in Vercel, then connect from `/settings`.
 
 The refresh token is encrypted with AES-256-GCM (key only in the env var) and the row is readable only by its owner. Sync is on demand (button in `/settings`) using Gmail's history cursor; there is no background job and no service-role key. The first sync looks at the last 30 days of mail to or from your contacts (150 emails at most). `GOOGLE_TOKEN_BASE` / `GOOGLE_API_BASE` override the Google URLs for tests.
+
+## WhatsApp
+
+Click-to-chat only: the contact page opens `wa.me/<number>?text=...` (works with personal WhatsApp), using the template picked above it (templates are shared with email, the subject is ignored). A bare 9-digit phone number is assumed Portuguese (+351). Nothing is sent or read automatically. The official Cloud API (send/receive inside the CRM) was researched and postponed: it needs a Meta Business account, per-message charges for business-started chats and a number set up for the API.
