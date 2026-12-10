@@ -2,16 +2,17 @@ import Link from "next/link";
 import { getT } from "@/i18n";
 import { createClient } from "@/lib/supabase/server";
 import { createQuote } from "./actions";
+import { allRows } from "@/lib/paged";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
 export default async function Quotes({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const [{ error }, t] = await Promise.all([searchParams, getT()]);
   const supabase = await createClient();
-  const [{ data: quotes }, { data: contacts }, { data: companies }] = await Promise.all([
+  const [{ data: quotes }, contacts, companies] = await Promise.all([
     supabase.from("quotes").select("id,number,status,issue_date,companies(name),contacts(full_name)").order("created_at", { ascending: false }),
-    supabase.from("contacts").select("id,full_name").order("full_name"),
-    supabase.from("companies").select("id,name").order("name"),
+    allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
+    allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b)),
   ]);
   const tr = t as unknown as Record<string, string>;
   return (

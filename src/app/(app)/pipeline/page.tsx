@@ -3,15 +3,16 @@ import { summarize, type Stage } from "@/lib/pipeline";
 import { createClient } from "@/lib/supabase/server";
 import { createDeal } from "../actions";
 import { Board } from "./board";
+import { allRows } from "@/lib/paged";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
 export default async function Pipeline() {
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
-  const [{ data }, { data: contacts }, { data: companies }] = await Promise.all([
+  const [{ data }, contacts, companies] = await Promise.all([
     supabase.from("deals").select("id,title,stage,value_once,value_monthly,contacts(full_name),companies(name)").order("created_at", { ascending: false }),
-    supabase.from("contacts").select("id,full_name").order("full_name"),
-    supabase.from("companies").select("id,name").order("name"),
+    allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
+    allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b)),
   ]);
   const deals = (data ?? []).map((d) => ({
     id: d.id, title: d.title, stage: d.stage as Stage, value_once: Number(d.value_once), value_monthly: Number(d.value_monthly),

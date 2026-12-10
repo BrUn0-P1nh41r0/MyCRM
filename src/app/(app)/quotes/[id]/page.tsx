@@ -7,6 +7,7 @@ import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { sendQuoteEmail } from "../../mail-actions";
 import { addItem, deleteItem, deleteQuote, setQuoteStatus, updateQuote } from "../actions";
+import { allRows } from "@/lib/paged";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 const btn = "rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700";
@@ -17,10 +18,10 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const { data: q } = await supabase.from("quotes").select("*, contacts(email)").eq("id", id).maybeSingle();
   if (!q) notFound();
   const [conn, mayDelete] = await Promise.all([getConnection(supabase), canDelete(supabase)]);
-  const [{ data: items }, { data: contacts }, { data: companies }, { data: org }] = await Promise.all([
+  const [{ data: items }, contacts, companies, { data: org }] = await Promise.all([
     supabase.from("quote_items").select("*").eq("quote_id", id).order("position"),
-    supabase.from("contacts").select("id,full_name").order("full_name"),
-    supabase.from("companies").select("id,name").order("name"),
+    allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
+    allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b)),
     supabase.from("organizations").select("legal_name,nif,address").eq("id", q.organization_id).single(),
   ]);
   const tr = t as unknown as Record<string, string>;

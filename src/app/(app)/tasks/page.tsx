@@ -16,10 +16,10 @@ export default async function Tasks() {
   const supabase = await createClient();
   await runStale(supabase).catch(() => {});
   const mayDelete = await canDelete(supabase);
-  const [data, { data: contacts }, { data: deals }] = await Promise.all([
+  const [data, contacts, deals] = await Promise.all([
     allRows((a, b) => supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,contacts(id,full_name),deals(id,title)").order("due_date").order("due_time", { nullsFirst: true }).order("id").range(a, b)),
-    supabase.from("contacts").select("id,full_name").order("full_name"),
-    supabase.from("deals").select("id,title").order("title"),
+    allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
+    allRows((a, b) => supabase.from("deals").select("id,title").order("title").order("id").range(a, b)),
   ]);
   const items: TaskItem[] = data.map((k) => ({
     id: k.id, title: k.title, kind: k.kind, due_date: k.due_date, due_time: k.due_time, done: !!k.done_at,

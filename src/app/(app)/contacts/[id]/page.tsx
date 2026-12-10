@@ -8,6 +8,7 @@ import { sendContactEmail } from "../../mail-actions";
 import { WhatsAppButton } from "./whatsapp-button";
 import { whatsappNumber, whatsappUrl } from "@/lib/whatsapp";
 import { addInteraction, addTag, deleteContact, logWhatsAppStart, removeTag, updateContact } from "../../actions";
+import { allRows } from "@/lib/paged";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 const KINDS = ["note", "call", "email", "meeting", "whatsapp"] as const;
@@ -23,7 +24,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     .select("*, interactions(id,kind,body,occurred_at,direction,subject,link), contact_tags(tag_id, tags(name))")
     .eq("id", id).maybeSingle();
   if (!c) notFound();
-  const { data: companies } = await supabase.from("companies").select("id,name").order("name");
+  const companies = await allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b));
   const conn = await getConnection(supabase);
   const { data: all } = await supabase.from("email_templates").select("id,name,subject,body,channel").order("name");
   const templates = all?.filter((x) => x.channel === "email");
