@@ -4,13 +4,13 @@ import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { adminClient, adminConfigured } from "@/lib/supabase/admin";
 import { createTemplate, deleteTemplate, disconnectMail, syncNow } from "../mail-actions";
-import { saveSettings } from "./actions";
+import { restoreBackup, saveSettings } from "./actions";
 import { changePassword, createStaff, removeStaff } from "./staff-actions";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; mail?: string; synced?: string; more?: string; staff?: string }> }) {
-  const [{ error, saved, mail, synced, more, staff }, t] = await Promise.all([searchParams, getT()]);
+export default async function Settings({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; mail?: string; synced?: string; more?: string; staff?: string; restore?: string }> }) {
+  const [{ error, saved, mail, synced, more, staff, restore }, t] = await Promise.all([searchParams, getT()]);
   const supabase = await createClient();
   const [{ data: o }, conn, { data: templates }] = await Promise.all([
     supabase.from("organizations").select("*").limit(1).single(),
@@ -77,6 +77,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <h2 className="mt-6 text-xl font-semibold">{t.backup}</h2>
         <p className="text-sm text-zinc-500">{t.backupHint}</p>
         <a href="/settings/backup" className="w-fit rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.downloadBackup}</a>
+        {restore && <p className={`text-sm ${restore === "ok" ? "text-green-700" : "text-red-600"}`}>{tr[`restore_${restore}`]}</p>}
+        <form action={restoreBackup} className="flex flex-wrap items-center gap-2">
+          <input type="file" name="file" accept=".json,application/json" required aria-label={t.restoreBackup} className="text-sm" />
+          <button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.restoreBackup}</button>
+        </form>
+        <p className="text-sm text-zinc-500">{t.restoreHint}</p>
       </>}
 
       <h2 className="mt-6 text-xl font-semibold">{t.team}</h2>
