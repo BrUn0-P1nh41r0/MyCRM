@@ -45,7 +45,7 @@ export default async function Pipeline() {
         <select name="company_id" className={input}><option value="">{t.company}: {t.none}</option>{companies?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         <select name="contact_id" className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>
         <input name="expected_close" type="date" aria-label={t.expectedClose} className={input} />
-        <button className="rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.create}</button>
+        <button className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</button>
       </form>
     </div>
   );

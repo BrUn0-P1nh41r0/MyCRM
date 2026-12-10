@@ -59,7 +59,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <input name="to" type="email" required defaultValue={toDefault} placeholder={t.to} aria-label={t.to} className={input} />
           <input name="subject" required defaultValue={subjectDefault} aria-label={t.subject} className={input} />
           <textarea name="body" required rows={4} defaultValue={bodyDefault} aria-label={t.message} className={input} />
-          <button className="rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.sendQuoteEmail}</button>
+          <button className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.sendQuoteEmail}</button>
         </form>
       ) : <p className="text-sm text-zinc-500">{t.mailNotConnected} <Link href="/settings" className="underline">{t.settings}</Link></p>}
       {!locked && <form action={updateQuote.bind(null, id)} className="grid grid-cols-2 gap-2">
@@ -69,7 +69,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         <input name="valid_until" type="date" defaultValue={q.valid_until ?? ""} aria-label={t.validUntil} className={input} />
         <select name="language" defaultValue={q.language} aria-label={t.language} className={`${input} col-span-2`}><option value="pt-PT">Português</option><option value="en">English</option></select>
         <textarea name="notes" defaultValue={q.notes ?? ""} placeholder={t.notesLabel} aria-label={t.notesLabel} className={`${input} col-span-2`} />
-        <button className="col-span-2 rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.save}</button>
+        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.save}</button>
       </form>}
       <section className="flex flex-col gap-2">
         {!lines.length ? <p className="text-zinc-500">{t.noItems}</p> : (

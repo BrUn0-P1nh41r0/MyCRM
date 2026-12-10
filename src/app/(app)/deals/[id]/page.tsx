@@ -36,7 +36,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
         <input name="expected_close" type="date" defaultValue={d.expected_close ?? ""} aria-label={t.expectedClose} className={input} />
         <select name="stage" defaultValue={d.stage} aria-label={t.stage} className={input}>{STAGES.map((s) => <option key={s} value={s}>{tr[s]}</option>)}</select>
         <input name="lost_reason" defaultValue={d.lost_reason ?? ""} placeholder={t.lostReason} className={`${input} col-span-2`} />
-        <button className="col-span-2 rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.save}</button>
+        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.save}</button>
       </form>
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">{t.quoteFromDeal}</h2>

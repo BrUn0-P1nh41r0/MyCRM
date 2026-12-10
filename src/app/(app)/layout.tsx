@@ -1,23 +1,26 @@
 import Link from "next/link";
 import { getT } from "@/i18n";
+import { NavLink } from "./nav-link";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const t = await getT();
   return (
     <div className="flex flex-1 flex-col">
-      <nav className="flex gap-4 border-b border-zinc-200 px-6 py-3 dark:border-zinc-800">
-        <Link href="/" className="font-semibold">{t.appName}</Link>
-        <Link href="/pipeline">{t.pipeline}</Link>
-        <Link href="/contacts">{t.contacts}</Link>
-        <Link href="/quotes">{t.quotes}</Link>
-        <Link href="/reports">{t.reports}</Link>
-        <Link href="/automations">{t.automations}</Link>
-        <Link href="/tasks">{t.tasks}</Link>
-        <Link href="/calendar">{t.calendar}</Link>
-        <Link href="/companies">{t.companies}</Link>
-        <Link href="/settings" className="ml-auto">{t.settings}</Link>
+      <nav className="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-zinc-800 bg-zinc-950/80 px-6 py-2.5 backdrop-blur">
+        <Link href="/" className="mr-3 flex items-center gap-2 font-semibold tracking-tight">
+          <span className="grid size-6 place-items-center rounded-md bg-accent text-xs font-bold text-white">M</span>{t.appName}
+        </Link>
+        <NavLink href="/pipeline">{t.pipeline}</NavLink>
+        <NavLink href="/contacts">{t.contacts}</NavLink>
+        <NavLink href="/quotes">{t.quotes}</NavLink>
+        <NavLink href="/reports">{t.reports}</NavLink>
+        <NavLink href="/automations">{t.automations}</NavLink>
+        <NavLink href="/tasks">{t.tasks}</NavLink>
+        <NavLink href="/calendar">{t.calendar}</NavLink>
+        <NavLink href="/companies">{t.companies}</NavLink>
+        <NavLink href="/settings" className="ml-auto">{t.settings}</NavLink>
       </nav>
-      <div className="mx-auto w-full max-w-4xl flex-1 p-6">{children}</div>
+      <div className="mx-auto w-full max-w-5xl flex-1 p-6">{children}</div>
     </div>
   );
 }

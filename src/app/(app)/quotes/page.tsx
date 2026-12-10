@@ -24,7 +24,7 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<{
         <select name="contact_id" className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>
         <select name="language" aria-label={t.language} className={input}><option value="pt-PT">Português</option><option value="en">English</option></select>
         <input name="valid_until" type="date" aria-label={t.validUntil} className={input} />
-        <button className="col-span-2 rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.createQuote}</button>
+        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.createQuote}</button>
       </form>
       {!quotes?.length ? <p className="text-zinc-500">{t.noResults}</p> : (
         <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">

@@ -42,7 +42,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <input name="email" type="email" defaultValue={o?.email ?? ""} placeholder={t.email} aria-label={t.email} className={input} />
         <input name="phone" defaultValue={o?.phone ?? ""} placeholder={t.phone} aria-label={t.phone} className={input} />
         <input name="website" defaultValue={o?.website ?? ""} placeholder={t.website} aria-label={t.website} className={`${input} col-span-2`} />
-        <button className="col-span-2 rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.save}</button>
+        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.save}</button>
       </form>}
 
       <h2 className="mt-6 text-xl font-semibold">{t.mailbox}</h2>

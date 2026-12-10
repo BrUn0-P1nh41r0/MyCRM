@@ -24,7 +24,7 @@ export default async function Automations() {
         <select name="stage" aria-label={t.stage} className={input}>{STAGES.map((s) => <option key={s} value={s}>{tr[s]}</option>)}</select>
         <input name="title" required placeholder={t.autoWhat} className={input} />
         <input name="days" type="number" min={0} max={365} defaultValue={3} required aria-label={t.autoDays} title={t.autoDays} className={input} />
-        <button className="col-span-2 rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.create}</button>
+        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</button>
       </form>
       <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
         {data?.map((a) => (

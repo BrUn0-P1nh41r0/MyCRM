@@ -1,26 +1,60 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* The app is dark only: the `dark:` classes already written everywhere switch on with the .dark class on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
 
+/* One place for the whole look. The zinc scale is re-tinted (cool blue-grey) so every existing zinc class picks it up;
+   accent is the single brand colour; red, green and amber are lifted to read well on dark. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
+@theme {
+  --color-zinc-50: #f4f6fb;
+  --color-zinc-100: #e8ebf3;
+  --color-zinc-200: #cfd5e3;
+  --color-zinc-300: #2a3144;
+  --color-zinc-400: #8d96ad;
+  --color-zinc-500: #8d96ad;
+  --color-zinc-600: #aab2c6;
+  --color-zinc-700: #2a3144;
+  --color-zinc-800: #232a3b;
+  --color-zinc-900: #151a26;
+  --color-zinc-950: #0e121b;
+  --color-accent: #5560e8;
+  --color-accent-hover: #6873f2;
+  --color-red-600: #f87171;
+  --color-green-700: #4ade80;
+  --color-amber-700: #fbbf24;
+  --color-amber-400: #fbbf24;
+  --radius: 0.5rem;
+}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  --background: #0a0d14;
+  --foreground: #e6e9f2;
+  color-scheme: dark;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+@layer base {
+  /* Tailwind 4 borders default to the text colour (a bright outline on dark); make the quiet one the default. */
+  *, ::after, ::before, ::backdrop, ::file-selector-button { border-color: var(--color-zinc-700); }
+  button.border:not(:disabled):hover { background: var(--color-zinc-800); }
+  input[type="file"] { color: var(--color-zinc-400); font-size: .875rem; }
+  input[type="file"]::file-selector-button { margin-right: .75rem; cursor: pointer; border: 1px solid var(--color-zinc-700); border-radius: var(--radius); background: transparent; color: var(--foreground); padding: .375rem .75rem; }
+  input[type="file"]::file-selector-button:hover { background: var(--color-zinc-800); }
+  a, button { transition: color .15s, background-color .15s, border-color .15s; }
+  input, select, textarea { outline: none; transition: border-color .15s, box-shadow .15s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 30%, transparent); }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  ::selection { background: color-mix(in srgb, var(--color-accent) 45%, transparent); }
 }
