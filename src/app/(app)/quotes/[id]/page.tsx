@@ -33,6 +33,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const subjectDefault = `${t.quote} ${q.number}`;
   const bodyDefault = pt ? `Olá,\n\nSegue em anexo o orçamento ${q.number}.\n\nCumprimentos` : `Hello,\n\nPlease find quote ${q.number} attached.\n\nKind regards`;
   const mailMsg = mail === "sent" ? t.mailSent : mail === "failed" ? t.mailFailed : mail === "invalid" ? t.mailInvalid : mail === "notConnected" ? t.mailNotConnected : null;
+  const locked = q.status !== "draft"; // sent, accepted and rejected quotes are frozen in the database; "back to draft" unlocks
   const incomplete = !org?.legal_name || !org?.nif || !org?.address;
   const next: [string, string][] = q.status === "draft" ? [["sent", t.markSent]] : q.status === "sent" ? [["accepted", t.markAccepted], ["rejected", t.markRejected], ["draft", t.backToDraft]] : [["draft", t.backToDraft]];
   return (
@@ -43,6 +44,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
       </div>
       {error && <p className="text-sm text-red-600">{t.quoteNotOk}</p>}
       {mailMsg && <p className={`text-sm ${mail === "sent" ? "text-green-700" : "text-red-600"}`}>{mailMsg}</p>}
+      {locked && <p className="rounded border border-zinc-300 p-3 text-sm dark:border-zinc-700">{t.quoteLocked}</p>}
       {incomplete && <p className="rounded border border-amber-400 p-3 text-sm">{t.settingsIncomplete} <Link href="/settings" className="underline">{t.settings}</Link></p>}
       <div className="flex flex-wrap gap-2">
         <a href={`/quotes/${id}/pdf`} className={btn}>{t.downloadPdf}</a>
@@ -58,7 +60,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <button className="rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.sendQuoteEmail}</button>
         </form>
       ) : <p className="text-sm text-zinc-500">{t.mailNotConnected} <Link href="/settings" className="underline">{t.settings}</Link></p>}
-      <form action={updateQuote.bind(null, id)} className="grid grid-cols-2 gap-2">
+      {!locked && <form action={updateQuote.bind(null, id)} className="grid grid-cols-2 gap-2">
         <select name="company_id" defaultValue={q.company_id ?? ""} className={input}><option value="">{t.company}: {t.none}</option>{companies?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         <select name="contact_id" defaultValue={q.contact_id ?? ""} className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>
         <input name="issue_date" type="date" required defaultValue={q.issue_date} aria-label={t.issueDate} className={input} />
@@ -66,7 +68,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         <select name="language" defaultValue={q.language} aria-label={t.language} className={`${input} col-span-2`}><option value="pt-PT">Português</option><option value="en">English</option></select>
         <textarea name="notes" defaultValue={q.notes ?? ""} placeholder={t.notesLabel} aria-label={t.notesLabel} className={`${input} col-span-2`} />
         <button className="col-span-2 rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.save}</button>
-      </form>
+      </form>}
       <section className="flex flex-col gap-2">
         {!lines.length ? <p className="text-zinc-500">{t.noItems}</p> : (
           <table className="w-full text-sm">
@@ -75,7 +77,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
               <tr key={l.id} className="border-t border-zinc-200 dark:border-zinc-800">
                 <td className="py-1">{l.description}</td><td className="text-right">{l.quantity}</td><td className="text-right">{money(Math.round(l.unit_price * 100))}</td>
                 <td className="text-right">{l.discount_pct}</td><td className="text-right">{l.vat_rate}</td><td className="text-right">{money(lineNet(l))}</td>
-                <td className="text-right"><form action={deleteItem.bind(null, id, l.id)}><button aria-label={t.delete} className="text-red-600">×</button></form></td>
+                <td className="text-right">{!locked && <form action={deleteItem.bind(null, id, l.id)}><button aria-label={t.delete} className="text-red-600">×</button></form>}</td>
               </tr>))}</tbody>
           </table>
         )}
@@ -84,16 +86,16 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           {tot.vat.map((v) => <span key={v.rate}>{t.vat} {v.rate}%: {money(v.amount)}</span>)}
           <span className="font-semibold">{t.total}: {money(tot.total)}</span>
         </div>
-        <form action={addItem.bind(null, id)} className="grid grid-cols-6 gap-2">
+        {!locked && <form action={addItem.bind(null, id)} className="grid grid-cols-6 gap-2">
           <input name="description" required placeholder={t.description} aria-label={t.description} className={`${input} col-span-6`} />
           <input name="quantity" inputMode="decimal" defaultValue="1" aria-label={t.quantity} className={input} />
           <input name="unit_price" inputMode="decimal" placeholder={t.unitPrice} aria-label={t.unitPrice} className={`${input} col-span-2`} />
           <input name="discount_pct" inputMode="decimal" defaultValue="0" aria-label={t.discountPct} className={input} />
           <select name="vat_rate" defaultValue="23" aria-label={t.vatRate} className={input}>{[23, 13, 6, 0].map((r) => <option key={r} value={r}>{r}%</option>)}</select>
           <button className={btn}>{t.addLine}</button>
-        </form>
+        </form>}
       </section>
-      <form action={deleteQuote.bind(null, id)}><button className="rounded border border-red-600 px-3 py-2 text-red-600">{t.delete}</button></form>
+      {!locked && <form action={deleteQuote.bind(null, id)}><button className="rounded border border-red-600 px-3 py-2 text-red-600">{t.delete}</button></form>}
     </div>
   );
 }

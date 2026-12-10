@@ -5,6 +5,7 @@ CRM for selling websites to businesses. Next.js (App Router, TypeScript, Tailwin
 - Languages: pt-PT (default) and English, switched with the `lang` cookie (`src/i18n`).
 - Tenant-ready: every business table carries `organization_id` and Row Level Security (`supabase/migrations`).
 - Features: contacts and companies (CSV import/export, GDPR export and delete), sales pipeline (kanban, one-off plus monthly value), tasks and calendar, quotes with `YYYY/NNN` numbering and PDF export, company details in `/settings`, mailbox integration (Gmail): send quotes and templated emails from your own mailbox, log them on the contact timeline, and sync mail to/from your contacts on demand, staff accounts (the owner creates them in `/settings`), automations (`/automations`: create a follow-up task when a deal enters a stage, or when it sits in a stage for N days), reports page (`/reports`: MRR/ARR, open and weighted pipeline, win rate over 90 days, average deal, sales cycle, quote acceptance, deals by stage, won value per month, loss reasons), WhatsApp click-to-chat (opens WhatsApp with the contact's number and a template message, logs that a chat was started).
+- A quote that is sent, accepted or rejected is locked (lines, dates, notes, delete) by database triggers, because the customer holds its PDF. Use "Back to draft" to edit it again. Status changes and erasing a contact still work.
 - Quotes are not invoices: invoicing needs AT-certified software and is out of scope.
 - Code map: `graphify-out/GRAPH_REPORT.md` is generated, not committed. A SessionStart hook (`.claude/settings.json`) rebuilds it with `graphify update .` (AST only; SQL files are not in the graph).
 - Backlog: ClickUp space "MyCRM".
@@ -19,7 +20,7 @@ npm run dev
 
 Apply `supabase/migrations/*.sql` to the Supabase project in order.
 
-Migrations so far: `0001` foundation, `0002` contacts and companies, `0003` deals, `0004` tasks, `0005` quotes, `0006` email (mailbox connection, templates, email fields on interactions), `0007` Gmail provider, `0008` template channel, `0009` automations, `0010` staff.
+Migrations so far: `0001` foundation, `0002` contacts and companies, `0003` deals, `0004` tasks, `0005` quotes, `0006` email (mailbox connection, templates, email fields on interactions), `0007` Gmail provider, `0008` template channel, `0009` automations, `0010` staff, `0011` lock sent quotes.
 
 ## Checks
 

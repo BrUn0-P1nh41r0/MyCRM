@@ -67,6 +67,6 @@ export async function setQuoteStatus(id: string, status: string) {
 }
 
 export async function deleteQuote(id: string) {
-  await (await createClient()).from("quotes").delete().eq("id", id);
-  redirect("/quotes");
+  const { error } = await (await createClient()).from("quotes").delete().eq("id", id); // refused by the database unless draft
+  redirect(error ? `/quotes/${id}?error=1` : "/quotes");
 }
