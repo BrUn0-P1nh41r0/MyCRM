@@ -25,6 +25,12 @@ const en = {
   tasks: "Tasks", calendar: "Calendar", newTask: "New task", taskTitle: "What needs doing", dueDate: "Date", dueTime: "Time", task: "Task", deal: "Deal",
   markDone: "Done", reopen: "Reopen", overdue: "Overdue", today: "Today", upcoming: "Upcoming", completed: "Completed", dealCloses: "closes",
   nothingDue: "Nothing due today.", dueToday: "Due today and overdue", previousMonth: "Previous month", nextMonth: "Next month", notesLabel: "Notes",
+  quotes: "Quotes", quote: "Quote", newQuote: "New quote", settings: "Settings", companyDetails: "Your company details", legalName: "Legal name", iban: "IBAN",
+  issueDate: "Issue date", validUntil: "Valid until", draft: "Draft", sent: "Sent", accepted: "Accepted", rejected: "Rejected",
+  addLine: "Add line", description: "Description", quantity: "Qty", unitPrice: "Unit price", discountPct: "Discount %", vatRate: "VAT %",
+  subtotal: "Subtotal", vat: "VAT", total: "Total", downloadPdf: "Download PDF", emailQuote: "Email quote", markSent: "Mark as sent", markAccepted: "Mark accepted",
+  markRejected: "Mark rejected", backToDraft: "Back to draft", settingsIncomplete: "Your company details are incomplete, so the PDF will show them empty.", createQuote: "Create quote",
+  noItems: "No lines yet.", quoteFromDeal: "Quotes for this deal", quoteNotOk: "Could not save. Check the values.",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -54,6 +60,13 @@ const ptPT: Dict = {
   tasks: "Tarefas", calendar: "Calendário", newTask: "Nova tarefa", taskTitle: "O que é preciso fazer", dueDate: "Data", dueTime: "Hora", task: "Tarefa", deal: "Negócio",
   markDone: "Concluir", reopen: "Reabrir", overdue: "Em atraso", today: "Hoje", upcoming: "Próximas", completed: "Concluídas", dealCloses: "fecho previsto",
   nothingDue: "Nada para hoje.", dueToday: "Para hoje e em atraso", previousMonth: "Mês anterior", nextMonth: "Mês seguinte", notesLabel: "Notas",
+  quotes: "Orçamentos", quote: "Orçamento", newQuote: "Novo orçamento", settings: "Definições", companyDetails: "Dados da sua empresa", legalName: "Designação social", iban: "IBAN",
+  issueDate: "Data de emissão", validUntil: "Válido até", draft: "Rascunho", sent: "Enviado", accepted: "Aceite", rejected: "Recusado",
+  addLine: "Adicionar linha", description: "Descrição", quantity: "Qtd", unitPrice: "Preço unitário", discountPct: "Desconto %", vatRate: "IVA %",
+  subtotal: "Total sem IVA", vat: "IVA", total: "Total", downloadPdf: "Descarregar PDF", emailQuote: "Enviar por email", markSent: "Marcar como enviado", markAccepted: "Marcar como aceite",
+  markRejected: "Marcar como recusado", backToDraft: "Voltar a rascunho", settingsIncomplete: "Os dados da sua empresa estão incompletos, por isso o PDF vai mostrá-los vazios.", createQuote: "Criar orçamento",
+  noItems: "Ainda sem linhas.", quoteFromDeal: "Orçamentos deste negócio", quoteNotOk: "Não foi possível guardar. Verifique os valores.",
+
 };
 
 const dictionaries: Record<"pt-PT" | "en", Dict> = { "pt-PT": ptPT, en };

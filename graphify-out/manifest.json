@@ -6,15 +6,15 @@
     "semantic_hash": ""
   },
   "next.config.ts": {
-    "mtime": 1796843686.8820298,
-    "seen": 1796843789.0630236,
-    "ast_hash": "04d30dc8dbba060e10c870d29441ab8c",
+    "mtime": 1796922687.6381674,
+    "seen": 1796922832.54774,
+    "ast_hash": "ff8d3232a0b27e1779531da326b70b9a",
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1796844830.0183878,
-    "seen": 1796921450.534003,
-    "ast_hash": "08ffc9d533470d217ca11578f2d7f8e2",
+    "mtime": 1796922481.1718473,
+    "seen": 1796922832.5477433,
+    "ast_hash": "aa5ed4048a66594a49f25a0a23263f67",
     "semantic_hash": ""
   },
   "src/app/actions.ts": {
@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "src/i18n/index.ts": {
-    "mtime": 1796922004.1976128,
-    "seen": 1796922073.5549395,
-    "ast_hash": "98afda219a57aa9349a81d1f42b002f6",
+    "mtime": 1796922639.8619554,
+    "seen": 1796922832.5481896,
+    "ast_hash": "aade2945c53a47f0f5ada022ab9aed64",
     "semantic_hash": ""
   },
   "src/lib/supabase/server.ts": {
@@ -168,9 +168,9 @@
     "semantic_hash": ""
   },
   "src/app/(app)/layout.tsx": {
-    "mtime": 1796922004.1980546,
-    "seen": 1796922073.55475,
-    "ast_hash": "ea9d62ca40a788a96e37ecda2a807ebf",
+    "mtime": 1796922687.6369667,
+    "seen": 1796922832.5479777,
+    "ast_hash": "7b56ec1891b4bd12906401a0efecfb01",
     "semantic_hash": ""
   },
   "src/app/(app)/page.tsx": {
@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "src/app/(app)/deals/[id]/page.tsx": {
-    "mtime": 1796920952.6121438,
-    "seen": 1796921450.5341778,
-    "ast_hash": "93e01ece3ade74745e193b1546d83a73",
+    "mtime": 1796922687.6375341,
+    "seen": 1796922832.5479767,
+    "ast_hash": "086df46943ac315986717f27661d3a29",
     "semantic_hash": ""
   },
   "src/app/(app)/pipeline/board.tsx": {
@@ -263,10 +263,70 @@
     "ast_hash": "05255d4a69a333007d013fe8ac901ac8",
     "semantic_hash": ""
   },
+  "src/app/(app)/quotes/[id]/page.tsx": {
+    "mtime": 1796922687.6219976,
+    "seen": 1796922832.5480406,
+    "ast_hash": "374732e3cea9e862c83a06966a4fd2f1",
+    "semantic_hash": ""
+  },
+  "src/app/(app)/quotes/[id]/pdf/route.ts": {
+    "mtime": 1796922687.620369,
+    "seen": 1796922832.548042,
+    "ast_hash": "f442d96120a32b3ef038ae8183ac85fd",
+    "semantic_hash": ""
+  },
+  "src/app/(app)/quotes/actions.ts": {
+    "mtime": 1796922662.4007845,
+    "seen": 1796922832.548043,
+    "ast_hash": "41a0c23d23d9ecde57cc188e583f77a0",
+    "semantic_hash": ""
+  },
+  "src/app/(app)/quotes/page.tsx": {
+    "mtime": 1796922662.403858,
+    "seen": 1796922832.5480437,
+    "ast_hash": "c1e9d87a36994405672d8e66b2f77671",
+    "semantic_hash": ""
+  },
+  "src/app/(app)/settings/actions.ts": {
+    "mtime": 1796922662.4019508,
+    "seen": 1796922832.5480447,
+    "ast_hash": "84e2c687225ae7d0835c199d616f2c4e",
+    "semantic_hash": ""
+  },
+  "src/app/(app)/settings/page.tsx": {
+    "mtime": 1796922662.4037857,
+    "seen": 1796922832.5480459,
+    "ast_hash": "42d8e3d4f32da392585b38a9580c2897",
+    "semantic_hash": ""
+  },
+  "src/lib/quote-pdf.test.ts": {
+    "mtime": 1796922614.0071142,
+    "seen": 1796922832.548331,
+    "ast_hash": "22d6758ec7a16ff8588c3a59c3284109",
+    "semantic_hash": ""
+  },
+  "src/lib/quote-pdf.ts": {
+    "mtime": 1796922625.3378015,
+    "seen": 1796922832.5483322,
+    "ast_hash": "7d5669205dd1273724c67f2058965f48",
+    "semantic_hash": ""
+  },
+  "src/lib/quote.test.ts": {
+    "mtime": 1796922597.8397264,
+    "seen": 1796922832.5483334,
+    "ast_hash": "9b80587c756b76cd4b1010e1feb3d8a1",
+    "semantic_hash": ""
+  },
+  "src/lib/quote.ts": {
+    "mtime": 1796922597.8382251,
+    "seen": 1796922832.5483344,
+    "ast_hash": "c0bbfe15092d48f71b41280cfd721848",
+    "semantic_hash": ""
+  },
   "package-lock.json": {
-    "mtime": 1796921957.7027998,
-    "seen": 1796922073.5554144,
-    "ast_hash": "49c28f6f0168e8f3f2d3847c068b99f4",
+    "mtime": 1796922481.2278473,
+    "seen": 1796922832.5484936,
+    "ast_hash": "fdd6b41a7dcd72e9abad017bac81e30f",
     "semantic_hash": ""
   }
 }

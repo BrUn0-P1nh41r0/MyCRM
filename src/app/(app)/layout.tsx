@@ -9,9 +9,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Link href="/" className="font-semibold">{t.appName}</Link>
         <Link href="/pipeline">{t.pipeline}</Link>
         <Link href="/contacts">{t.contacts}</Link>
+        <Link href="/quotes">{t.quotes}</Link>
         <Link href="/tasks">{t.tasks}</Link>
         <Link href="/calendar">{t.calendar}</Link>
         <Link href="/companies">{t.companies}</Link>
+        <Link href="/settings" className="ml-auto">{t.settings}</Link>
       </nav>
       <div className="mx-auto w-full max-w-4xl flex-1 p-6">{children}</div>
     </div>
