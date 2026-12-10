@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "src/i18n/index.ts": {
-    "mtime": 1796920924.6774423,
-    "seen": 1796921450.5342886,
-    "ast_hash": "1b58c0d0df56ef93489f43a7988740e6",
+    "mtime": 1796922004.1976128,
+    "seen": 1796922073.5549395,
+    "ast_hash": "98afda219a57aa9349a81d1f42b002f6",
     "semantic_hash": ""
   },
   "src/lib/supabase/server.ts": {
@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "src/app/(app)/actions.ts": {
-    "mtime": 1796921071.0281618,
-    "seen": 1796921450.534005,
-    "ast_hash": "6fa58f7fc9a19c8b89cab22e69427d33",
+    "mtime": 1796922004.1984708,
+    "seen": 1796922073.5545325,
+    "ast_hash": "ab1372652cb123568118ae5b6b4c1e1c",
     "semantic_hash": ""
   },
   "src/app/(app)/companies/[id]/page.tsx": {
@@ -168,15 +168,15 @@
     "semantic_hash": ""
   },
   "src/app/(app)/layout.tsx": {
-    "mtime": 1796920924.677799,
-    "seen": 1796921450.5341797,
-    "ast_hash": "36ea9b90ff49392d616a24bc18c9b7c5",
+    "mtime": 1796922004.1980546,
+    "seen": 1796922073.55475,
+    "ast_hash": "ea9d62ca40a788a96e37ecda2a807ebf",
     "semantic_hash": ""
   },
   "src/app/(app)/page.tsx": {
-    "mtime": 1796844571.5733314,
-    "seen": 1796844825.7729926,
-    "ast_hash": "860118397a8f042699e0de6d25d36d30",
+    "mtime": 1796922009.6708028,
+    "seen": 1796922073.5547514,
+    "ast_hash": "72df84f09277d28de1549951fef13ee1",
     "semantic_hash": ""
   },
   "src/lib/csv.test.ts": {
@@ -233,9 +233,39 @@
     "ast_hash": "7e0fab0c2c408f70838c760b99659f2d",
     "semantic_hash": ""
   },
+  "src/app/(app)/calendar/page.tsx": {
+    "mtime": 1796922004.2053015,
+    "seen": 1796922073.5545356,
+    "ast_hash": "ed79000bd98c3b7f2a4035356058144f",
+    "semantic_hash": ""
+  },
+  "src/app/(app)/tasks/page.tsx": {
+    "mtime": 1796922004.2038658,
+    "seen": 1796922073.5548415,
+    "ast_hash": "799ac2ab9b29dd45cf7a1e758f561f44",
+    "semantic_hash": ""
+  },
+  "src/app/(app)/tasks/task-row.tsx": {
+    "mtime": 1796922004.2023556,
+    "seen": 1796922073.554843,
+    "ast_hash": "bf1f7a2657349ba90e79e37f082759f3",
+    "semantic_hash": ""
+  },
+  "src/lib/calendar.test.ts": {
+    "mtime": 1796921959.7515311,
+    "seen": 1796922073.5549417,
+    "ast_hash": "7250569033dcdfe5b45b042a3b940f34",
+    "semantic_hash": ""
+  },
+  "src/lib/calendar.ts": {
+    "mtime": 1796921959.749902,
+    "seen": 1796922073.5549448,
+    "ast_hash": "05255d4a69a333007d013fe8ac901ac8",
+    "semantic_hash": ""
+  },
   "package-lock.json": {
-    "mtime": 1796920910.4519124,
-    "seen": 1796921450.534541,
+    "mtime": 1796921957.7027998,
+    "seen": 1796922073.5554144,
     "ast_hash": "49c28f6f0168e8f3f2d3847c068b99f4",
     "semantic_hash": ""
   }

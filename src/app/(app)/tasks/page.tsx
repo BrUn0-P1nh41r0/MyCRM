@@ -1,0 +1,58 @@
+import { getT } from "@/i18n";
+import { todayLisbon } from "@/lib/calendar";
+import { createClient } from "@/lib/supabase/server";
+import { createTask } from "../actions";
+import { TaskRow, type TaskItem } from "./task-row";
+
+const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
+const KINDS = ["task", "call", "meeting", "email"] as const;
+
+export default async function Tasks() {
+  const t = await getT();
+  const tr = t as unknown as Record<string, string>;
+  const supabase = await createClient();
+  const [{ data }, { data: contacts }, { data: deals }] = await Promise.all([
+    supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,contacts(id,full_name),deals(id,title)").order("due_date").order("due_time", { nullsFirst: true }),
+    supabase.from("contacts").select("id,full_name").order("full_name"),
+    supabase.from("deals").select("id,title").order("title"),
+  ]);
+  const items: TaskItem[] = (data ?? []).map((k) => ({
+    id: k.id, title: k.title, kind: k.kind, due_date: k.due_date, due_time: k.due_time, done: !!k.done_at,
+    contact: k.contacts as unknown as TaskItem["contact"], deal: k.deals as unknown as TaskItem["deal"],
+  }));
+  const today = todayLisbon();
+  const open = items.filter((k) => !k.done);
+  const groups = [
+    { key: "overdue", rows: open.filter((k) => k.due_date < today), overdue: true },
+    { key: "today", rows: open.filter((k) => k.due_date === today) },
+    { key: "upcoming", rows: open.filter((k) => k.due_date > today) },
+    { key: "completed", rows: items.filter((k) => k.done).slice(-20) },
+  ];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold">{t.tasks}</h1>
+      <form action={createTask} className="grid grid-cols-2 gap-2">
+        <h2 className="col-span-2 font-semibold">{t.newTask}</h2>
+        <input name="title" required placeholder={t.taskTitle} className={`${input} col-span-2`} />
+        <select name="kind" aria-label={t.task} className={input}>{KINDS.map((k) => <option key={k} value={k}>{tr[k]}</option>)}</select>
+        <div className="flex gap-2">
+          <input name="due_date" type="date" required defaultValue={today} aria-label={t.dueDate} className={`${input} flex-1`} />
+          <input name="due_time" type="time" aria-label={t.dueTime} className={input} />
+        </div>
+        <select name="contact_id" className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>
+        <select name="deal_id" className={input}><option value="">{t.deal}: {t.none}</option>{deals?.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}</select>
+        <button className="col-span-2 rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.create}</button>
+      </form>
+      {groups.filter((g) => g.rows.length).map((g) => (
+        <section key={g.key}>
+          <h2 className={`font-semibold ${g.overdue ? "text-red-600" : ""}`}>{tr[g.key]} ({g.rows.length})</h2>
+          <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+            {g.rows.map((k) => <TaskRow key={k.id} task={k} t={tr} overdue={g.overdue} />)}
+          </ul>
+        </section>
+      ))}
+      {!items.length && <p className="text-zinc-500">{t.noResults}</p>}
+    </div>
+  );
+}

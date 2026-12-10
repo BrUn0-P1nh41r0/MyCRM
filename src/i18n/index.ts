@@ -22,6 +22,9 @@ const en = {
   openDeals: "Open deals", openValue: "Open pipeline", weightedForecast: "Weighted forecast", wonRecurring: "Won recurring (monthly)", perMonth: "/month",
   lead: "Lead", contacted: "Contacted", discovery_call: "Discovery call", proposal_sent: "Proposal sent", negotiation: "Negotiation",
   won: "Won", lost: "Lost", in_production: "In production", delivered: "Delivered", lostReasonRequired: "A reason is required to mark a deal as lost.",
+  tasks: "Tasks", calendar: "Calendar", newTask: "New task", taskTitle: "What needs doing", dueDate: "Date", dueTime: "Time", task: "Task", deal: "Deal",
+  markDone: "Done", reopen: "Reopen", overdue: "Overdue", today: "Today", upcoming: "Upcoming", completed: "Completed", dealCloses: "closes",
+  nothingDue: "Nothing due today.", dueToday: "Due today and overdue", previousMonth: "Previous month", nextMonth: "Next month", notesLabel: "Notes",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -48,6 +51,9 @@ const ptPT: Dict = {
   openDeals: "Negócios em aberto", openValue: "Pipeline em aberto", weightedForecast: "Previsão ponderada", wonRecurring: "Recorrente ganho (mensal)", perMonth: "/mês",
   lead: "Lead", contacted: "Contactado", discovery_call: "Chamada de descoberta", proposal_sent: "Proposta enviada", negotiation: "Negociação",
   won: "Ganho", lost: "Perdido", in_production: "Em produção", delivered: "Entregue", lostReasonRequired: "É necessário indicar o motivo para marcar como perdido.",
+  tasks: "Tarefas", calendar: "Calendário", newTask: "Nova tarefa", taskTitle: "O que é preciso fazer", dueDate: "Data", dueTime: "Hora", task: "Tarefa", deal: "Negócio",
+  markDone: "Concluir", reopen: "Reabrir", overdue: "Em atraso", today: "Hoje", upcoming: "Próximas", completed: "Concluídas", dealCloses: "fecho previsto",
+  nothingDue: "Nada para hoje.", dueToday: "Para hoje e em atraso", previousMonth: "Mês anterior", nextMonth: "Mês seguinte", notesLabel: "Notas",
 };
 
 const dictionaries: Record<"pt-PT" | "en", Dict> = { "pt-PT": ptPT, en };
