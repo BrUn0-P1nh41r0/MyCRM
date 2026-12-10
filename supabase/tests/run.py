@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Database security tests: who can see, change and delete what, and the quote and deal rules.
+
+Runs against the Supabase project through the Management API, as three throwaway users (a.test.invalid, b.test.invalid,
+m.test.invalid) that it creates and removes itself. Each scenario runs inside one transaction that is rolled back,
+so no business data is ever left behind. Run it after every change to a migration:
+
+    SUPABASE_ACCESS_TOKEN=... python3 supabase/tests/run.py
+
+The project is read from NEXT_PUBLIC_SUPABASE_URL (environment or .env.local), or SUPABASE_PROJECT_REF.
+Exit code 1 if anything fails.
+"""
+import json, os, re, sys, time, urllib.error, urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def project_ref():
+    if os.environ.get("SUPABASE_PROJECT_REF"):
+        return os.environ["SUPABASE_PROJECT_REF"]
+    url = os.environ.get("NEXT_PUBLIC_SUPABASE_URL", "")
+    if not url and os.path.exists(f"{ROOT}/.env.local"):
+        m = re.search(r"^NEXT_PUBLIC_SUPABASE_URL=(.*)$", open(f"{ROOT}/.env.local").read(), re.M)
+        url = m.group(1) if m else ""
+    m = re.match(r"https://([a-z0-9]+)\.supabase\.co", url.strip())
+    if not m:
+        sys.exit("Set SUPABASE_PROJECT_REF (or NEXT_PUBLIC_SUPABASE_URL).")
+    return m.group(1)
+
+
+REF = project_ref()
+
+
+def q(sql):
+    """Returns (rows, error_text)."""
+    headers = {"Content-Type": "application/json"}
+    if os.environ.get("SUPABASE_ACCESS_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["SUPABASE_ACCESS_TOKEN"]
+    for _ in range(4):
+        req = urllib.request.Request(f"https://api.supabase.com/v1/projects/{REF}/database/query", data=json.dumps({"query": sql}).encode(), headers=headers)
+        try:
+            return json.load(urllib.request.urlopen(req)), None
+        except urllib.error.HTTPError as e:
+            if e.code < 500:
+                return None, json.loads(e.read().decode()).get("message", "")
+            time.sleep(3)
+    return None, "Supabase API unavailable"
+
+
+A, B, M = ("99999999-9999-9999-9999-99999999990%d" % i for i in (1, 2, 3))
+NIL = "00000000-0000-0000-0000-000000000000"
+
+
+def cleanup():
+    ids = f"'{A}','{B}','{M}'"
+    rows, _ = q(f"select distinct organization_id from public.memberships where user_id in ({ids})")
+    orgs = ",".join(f"'{r['organization_id']}'" for r in rows or [])
+    q(f"delete from auth.users where id in ({ids})")
+    if orgs:  # only the organizations these test users created
+        q(f"delete from public.organizations where id in ({orgs})")
+
+
+def setup():
+    cleanup()
+    users = ",".join(f"('{u}','{NIL}','authenticated','authenticated','{n}@test.invalid')" for u, n in ((A, "a"), (B, "b"), (M, "m")))
+    _, err = q(f"insert into auth.users (id, instance_id, aud, role, email) values {users}")
+    if err:
+        sys.exit("setup failed: " + err)
+    # The signup trigger gave each user their own organization. M joins A's as a member, like the Team section does.
+    _, err = q(f"""insert into public.memberships (organization_id, user_id, role) select organization_id, '{M}', 'member' from public.memberships where user_id = '{A}';
+        delete from public.organizations where id in (select organization_id from public.memberships where user_id = '{M}' and role = 'owner')""")
+    if err:
+        sys.exit("setup failed: " + err)
+    rows, _ = q(f"select user_id, organization_id from public.memberships where user_id in ('{A}','{B}')")
+    org = {r["user_id"]: r["organization_id"] for r in rows}
+    return org[A], org[B]
+
+
+def sql_as(user):
+    return f"""perform set_config('request.jwt.claims', '{{"sub":"{user}","role":"authenticated"}}', true); set local role authenticated;"""
+
+
+# affected(): rows changed by a statement, or -1 if it was refused with an error. Row-level security refuses silently (0 rows).
+HELPERS = """create function pg_temp.affected(stmt text) returns int language plpgsql as $f$
+declare n int; begin execute stmt; get diagnostics n = row_count; return n; exception when others then return -1; end $f$;
+"""
+TABLES = "'companies','contacts','tags','contact_tags','interactions','deals','tasks','quotes','quote_items','email_templates','automations'"
+
+# One entry per scenario. <<AS_A>>, <<AS_B>>, <<AS_M>> switch user; <<ORG_A>>, <<ORG_B>> are organization ids.
+# A and B own separate organizations, M is a member (staff) of A's. The block ends in `raise exception 'SCENARIO_OK'` (rolls back).
+SCENARIOS = {}
+
+SCENARIOS["another organization sees, changes and deletes nothing"] = """
+declare t text; n int; k uuid; c uuid; d uuid; qt uuid; tg uuid;
+begin
+  <<AS_A>>
+  insert into public.companies (name) values ('Co A') returning id into c;
+  insert into public.contacts (full_name, email) values ('Ana', 'ana@a.pt') returning id into k;
+  insert into public.tags (name) values ('tagA') returning id into tg;
+  insert into public.contact_tags (contact_id, tag_id) values (k, tg);
+  insert into public.interactions (contact_id, body) values (k, 'note');
+  insert into public.deals (title) values ('Deal A') returning id into d;
+  insert into public.tasks (title, due_date) values ('Task A', '2030-01-01');
+  insert into public.quotes (deal_id, contact_id) values (d, k) returning id into qt;
+  insert into public.quote_items (quote_id, description) values (qt, 'Line');
+  insert into public.email_templates (name, body, subject) values ('T', 'b', 's');
+  insert into public.automations (trigger, stage, title) values ('enter', 'lead', 'x');
+  reset role;
+  <<AS_B>>
+  foreach t in array array[""" + TABLES + """] loop
+    execute format('select count(*) from public.%I', t) into n;
+    assert n = 0, 'B can read ' || t;
+    assert pg_temp.affected(format('update public.%I set organization_id = organization_id', t)) = 0, 'B can update ' || t;
+    assert pg_temp.affected(format('delete from public.%I', t)) = 0, 'B can delete ' || t;
+  end loop;
+  assert pg_temp.affected(format('insert into public.tasks (organization_id, title, due_date) values (%L, ''x'', ''2030-01-01'')', '<<ORG_A>>')) = -1, 'B can write into A''s organization';
+  assert pg_temp.affected(format('insert into public.tasks (title, due_date, contact_id) values (''x'', ''2030-01-01'', %L)', k)) = -1, 'B can link A''s contact';
+  assert pg_temp.affected(format('insert into public.quotes (deal_id) values (%L)', d)) = -1, 'B can link A''s deal';
+  assert (select count(*) from public.organizations) = 1, 'B sees another organization';
+  reset role;
+  set local role anon;
+  assert pg_temp.affected('select count(*) from public.contacts') = -1, 'signed-out visitors can read contacts';
+  assert pg_temp.affected('select count(*) from public.mail_connections') = -1, 'signed-out visitors can read mailboxes';
+  reset role;
+  raise exception 'SCENARIO_OK';
+end"""
+
+SCENARIOS["a mailbox belongs to one user, not the whole organization"] = """
+declare n int;
+begin
+  <<AS_A>>
+  insert into public.mail_connections (email, refresh_token_enc) values ('a@gmail.test', 'enc');
+  reset role;
+  <<AS_M>>
+  assert (select count(*) from public.mail_connections) = 0, 'a teammate can see the mailbox';
+  assert pg_temp.affected('update public.mail_connections set email = ''evil@x.com''') = 0, 'a teammate can change the mailbox';
+  assert pg_temp.affected('delete from public.mail_connections') = 0, 'a teammate can delete the mailbox';
+  assert pg_temp.affected(format('insert into public.mail_connections (user_id, email, refresh_token_enc) values (%L, ''m@x.com'', ''e'')', '<<A>>')) = -1, 'a teammate can plant a mailbox for someone else';
+  reset role;
+  <<AS_A>>
+  assert (select email from public.mail_connections) = 'a@gmail.test', 'owner lost the mailbox';
+  reset role;
+  raise exception 'SCENARIO_OK';
+end"""
+
+SCENARIOS["staff can create and edit but only the owner can delete"] = """
+declare k uuid; d uuid; qt uuid; it uuid; tg uuid; t text;
+begin
+  <<AS_A>>
+  insert into public.contacts (full_name) values ('Ana') returning id into k;
+  insert into public.deals (title) values ('D') returning id into d;
+  insert into public.tasks (title, due_date) values ('T', '2030-01-01');
+  insert into public.quotes (contact_id) values (k) returning id into qt;
+  insert into public.quote_items (quote_id, description) values (qt, 'L') returning id into it;
+  insert into public.tags (name) values ('x') returning id into tg;
+  insert into public.contact_tags (contact_id, tag_id) values (k, tg);
+  insert into public.interactions (contact_id, body) values (k, 'n');
+  insert into public.email_templates (name, body, subject) values ('T', 'b', 's');
+  insert into public.automations (trigger, stage, title) values ('enter', 'lead', 'x');
+  assert (select count(*) from public.memberships) = 2, 'the owner cannot list the team';
+  reset role;
+  <<AS_M>>
+  assert (select count(*) from public.contacts) = 1, 'staff cannot see the organization''s contacts';
+  assert pg_temp.affected('insert into public.contacts (full_name) values (''Bea'')') = 1, 'staff cannot create';
+  assert pg_temp.affected('update public.contacts set job_title = ''dev''') >= 1, 'staff cannot edit';
+  foreach t in array array['companies','contacts','tags','interactions','deals','tasks','quotes','email_templates','automations'] loop
+    assert pg_temp.affected(format('delete from public.%I', t)) = 0, 'staff can delete ' || t;
+  end loop;
+  assert pg_temp.affected(format('delete from public.quote_items where id = %L', it)) = 1, 'staff cannot remove a quote line';
+  assert pg_temp.affected(format('delete from public.contact_tags where contact_id = %L', k)) = 1, 'staff cannot remove a tag link';
+  assert pg_temp.affected('update public.organizations set name = name') = 0, 'staff can edit company details';
+  assert (select count(*) from public.memberships) = 1, 'staff can see other members';
+  assert pg_temp.affected(format('insert into public.memberships (organization_id, user_id, role) values (%L, %L, ''owner'')', '<<ORG_A>>', '<<M>>')) = -1, 'staff can make themselves owner';
+  reset role;
+  <<AS_A>>
+  assert pg_temp.affected('update public.organizations set name = name') = 1, 'owner cannot edit company details';
+  assert pg_temp.affected('delete from public.contacts') >= 1, 'owner cannot delete';
+  reset role;
+  raise exception 'SCENARIO_OK';
+end"""
+
+SCENARIOS["quotes: numbering, and frozen once sent"] = """
+declare y text := to_char(current_date, 'YYYY'); q1 uuid; q2 uuid; qb uuid; it uuid; k uuid; s text;
+begin
+  <<AS_A>>
+  insert into public.quotes default values returning id, number into q1, s;
+  assert s = y || '/001', 'first number is ' || s;
+  insert into public.quotes default values returning id, number into q2, s;
+  assert s = y || '/002', 'second number is ' || s;
+  update public.quotes set number = 'X' where id = q1;
+  assert (select number from public.quotes where id = q1) = y || '/001', 'a quote number can be edited';
+  reset role;
+  <<AS_B>>
+  insert into public.quotes default values returning number into s;
+  assert s = y || '/001', 'numbering is not per organization: ' || s;
+  reset role;
+  <<AS_A>>
+  insert into public.contacts (full_name) values ('Ana') returning id into k;
+  update public.quotes set contact_id = k where id = q2;
+  insert into public.quote_items (quote_id, description) values (q2, 'Site') returning id into it;
+  assert pg_temp.affected(format('update public.quotes set notes = ''draft edit'' where id = %L', q2)) = 1, 'a draft cannot be edited';
+  update public.quotes set status = 'sent', sent_at = now() where id = q2;
+  assert pg_temp.affected(format('update public.quotes set notes = ''x'' where id = %L', q2)) = -1, 'sent quote notes can be edited';
+  assert pg_temp.affected(format('update public.quotes set issue_date = ''2020-01-01'' where id = %L', q2)) = -1, 'sent quote date can be edited';
+  assert pg_temp.affected(format('insert into public.quote_items (quote_id, description) values (%L, ''Extra'')', q2)) = -1, 'a line can be added to a sent quote';
+  assert pg_temp.affected(format('update public.quote_items set unit_price = 1 where id = %L', it)) = -1, 'a line of a sent quote can be edited';
+  assert pg_temp.affected(format('delete from public.quote_items where id = %L', it)) = -1, 'a line of a sent quote can be deleted';
+  assert pg_temp.affected(format('delete from public.quotes where id = %L', q2)) = -1, 'a sent quote can be deleted';
+  assert pg_temp.affected(format('update public.quotes set status = ''accepted'', responded_at = now() where id = %L', q2)) = 1, 'a sent quote cannot be accepted';
+  delete from public.contacts where id = k;
+  assert (select contact_id from public.quotes where id = q2) is null, 'erasing a contact must keep the quote and clear the link';
+  update public.quotes set status = 'draft', responded_at = null where id = q2;
+  assert pg_temp.affected(format('update public.quotes set notes = ''again'' where id = %L', q2)) = 1, 'back to draft does not unlock';
+  assert pg_temp.affected(format('delete from public.quotes where id = %L', q2)) = 1, 'a draft cannot be deleted';
+  assert (select count(*) from public.quote_items where id = it) = 0, 'lines survived their quote';
+  reset role;
+  raise exception 'SCENARIO_OK';
+end"""
+
+SCENARIOS["deals and tasks: rules the database keeps"] = """
+declare d uuid; t0 timestamptz;
+begin
+  <<AS_A>>
+  insert into public.deals (title) values ('D') returning id into d;
+  assert pg_temp.affected(format('update public.deals set stage = ''lost'' where id = %L', d)) = -1, 'a lost deal needs a reason';
+  assert pg_temp.affected(format('update public.deals set stage = ''lost'', lost_reason = ''preco'' where id = %L', d)) = 1, 'a lost deal with a reason is refused';
+  update public.deals set stage = 'lead', lost_reason = null where id = d;
+  update public.deals set stage_changed_at = now() - interval '9 days' where id = d;
+  update public.deals set title = 'renamed' where id = d;
+  assert (select stage_changed_at from public.deals where id = d) < now() - interval '8 days', 'renaming a deal reset the time in stage';
+  update public.deals set stage = 'contacted' where id = d;
+  assert (select stage_changed_at from public.deals where id = d) > now() - interval '1 hour', 'changing stage did not reset the time in stage';
+  insert into public.tasks (title, due_date, auto_key) values ('one', '2030-01-01', 'k1');
+  assert pg_temp.affected('insert into public.tasks (title, due_date, auto_key) values (''two'', ''2030-01-01'', ''k1'')') = -1, 'an automation can create the same task twice';
+  assert pg_temp.affected('insert into public.tasks (title, due_date) values (''a'', ''2030-01-01''), (''b'', ''2030-01-01'')') = 2, 'manual tasks must not collide';
+  reset role;
+  raise exception 'SCENARIO_OK';
+end"""
+
+SCENARIOS["each user got an organization at signup"] = """
+begin
+  assert (select count(*) from public.memberships where user_id = '<<A>>' and role = 'owner') = 1, 'A is not an owner';
+  assert (select count(*) from public.memberships where user_id = '<<B>>' and role = 'owner') = 1, 'B is not an owner';
+  assert (select count(*) from public.memberships where user_id = '<<M>>') = 1, 'M has more than one membership';
+  assert (select role from public.memberships where user_id = '<<M>>') = 'member', 'M is not a member';
+  assert (select count(*) from public.profiles where id in ('<<A>>', '<<B>>', '<<M>>')) = 3, 'a profile is missing';
+  raise exception 'SCENARIO_OK';
+end"""
+
+
+def main():
+    org_a, org_b = setup()
+    failed = 0
+    try:
+        for name, body in SCENARIOS.items():
+            sql = HELPERS + "do $$\n" + body + "\n$$;"
+            for k, v in {"<<AS_A>>": sql_as(A), "<<AS_B>>": sql_as(B), "<<AS_M>>": sql_as(M), "<<ORG_A>>": org_a, "<<ORG_B>>": org_b, "<<A>>": A, "<<B>>": B, "<<M>>": M}.items():
+                sql = sql.replace(k, v)
+            _, err = q(sql)
+            if err and "SCENARIO_OK" in err:
+                print(f"PASS  {name}")
+            else:
+                failed += 1
+                print(f"FAIL  {name}\n      {(err or 'no result').splitlines()[0][:300]}")
+    finally:
+        cleanup()
+    left, _ = q(f"select count(*) c from auth.users where id in ('{A}','{B}','{M}')")
+    print(f"\n{len(SCENARIOS) - failed}/{len(SCENARIOS)} passed; test users left: {left[0]['c'] if left else '?'}")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
