@@ -60,3 +60,7 @@ The owner creates staff in `/settings` → Team (email plus a temporary password
 Only the owner can delete contacts, companies, deals, tasks, quotes, notes, tags, templates and automations; staff can read, create and edit (and remove quote lines and tag links). The rule lives in the database (`can_delete()` in `0012`), so it also holds for direct API calls; `src/lib/role.ts` only hides the buttons. To let another role delete later, change both. Per-user permission checklists are not built.
 
 The free Supabase plan keeps no backups. The owner downloads one from `/settings` → Backup (a JSON file of all business tables, without logins or the mailbox token); a weekly reminder is scheduled. There is no restore button: a restore is a manual import, and the quote number counter is set from the highest quote number.
+
+## Database security tests
+
+`npm run test:db` (needs `SUPABASE_ACCESS_TOKEN`, a Supabase personal access token) runs `supabase/tests/run.py` against the live project: another organization sees and changes nothing, a mailbox belongs to one user, staff cannot delete, sent quotes are frozen, quote numbering, deal and task rules, signup creates an owner. It creates three throwaway users, runs every scenario in a transaction that is rolled back, and removes the users, so no business data is touched. Run it after any change to a migration or a policy. Not covered by an automated test: the owner check inside the Team actions (`settings/staff-actions.ts`); it was checked by hand by replaying the owner's create-account request from a staff session.
