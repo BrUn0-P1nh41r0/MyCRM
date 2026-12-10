@@ -2,17 +2,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getT } from "@/i18n";
 import { eur, lineNet, quoteTotals } from "@/lib/quote";
+import { getConnection } from "@/lib/mail";
 import { createClient } from "@/lib/supabase/server";
+import { sendQuoteEmail } from "../../mail-actions";
 import { addItem, deleteItem, deleteQuote, setQuoteStatus, updateQuote } from "../actions";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 const btn = "rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700";
 
-export default async function QuotePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
-  const [{ id }, { error }, t] = await Promise.all([params, searchParams, getT()]);
+export default async function QuotePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; mail?: string }> }) {
+  const [{ id }, { error, mail }, t] = await Promise.all([params, searchParams, getT()]);
   const supabase = await createClient();
   const { data: q } = await supabase.from("quotes").select("*, contacts(email)").eq("id", id).maybeSingle();
   if (!q) notFound();
+  const conn = await getConnection(supabase);
   const [{ data: items }, { data: contacts }, { data: companies }, { data: org }] = await Promise.all([
     supabase.from("quote_items").select("*").eq("quote_id", id).order("position"),
     supabase.from("contacts").select("id,full_name").order("full_name"),
@@ -25,6 +28,11 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const money = (c: number) => eur(c, q.language);
   const email = (q.contacts as { email: string | null } | null)?.email ?? "";
   const mailto = `mailto:${email}?subject=${encodeURIComponent(`${t.quote} ${q.number}`)}&body=${encodeURIComponent(`${t.quote} ${q.number}: ${money(tot.total)}`)}`;
+  const pt = q.language !== "en";
+  const toDefault = email || "";
+  const subjectDefault = `${t.quote} ${q.number}`;
+  const bodyDefault = pt ? `Olá,\n\nSegue em anexo o orçamento ${q.number}.\n\nCumprimentos` : `Hello,\n\nPlease find quote ${q.number} attached.\n\nKind regards`;
+  const mailMsg = mail === "sent" ? t.mailSent : mail === "failed" ? t.mailFailed : mail === "invalid" ? t.mailInvalid : mail === "notConnected" ? t.mailNotConnected : null;
   const incomplete = !org?.legal_name || !org?.nif || !org?.address;
   const next: [string, string][] = q.status === "draft" ? [["sent", t.markSent]] : q.status === "sent" ? [["accepted", t.markAccepted], ["rejected", t.markRejected], ["draft", t.backToDraft]] : [["draft", t.backToDraft]];
   return (
@@ -34,12 +42,22 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         <span className="rounded bg-zinc-100 px-2 py-1 text-sm dark:bg-zinc-800">{tr[q.status]}</span>
       </div>
       {error && <p className="text-sm text-red-600">{t.quoteNotOk}</p>}
+      {mailMsg && <p className={`text-sm ${mail === "sent" ? "text-green-700" : "text-red-600"}`}>{mailMsg}</p>}
       {incomplete && <p className="rounded border border-amber-400 p-3 text-sm">{t.settingsIncomplete} <Link href="/settings" className="underline">{t.settings}</Link></p>}
       <div className="flex flex-wrap gap-2">
         <a href={`/quotes/${id}/pdf`} className={btn}>{t.downloadPdf}</a>
-        <a href={mailto} className={btn}>{t.emailQuote}</a>
+        {!conn && <a href={mailto} className={btn}>{t.emailQuote}</a>}
         {next.map(([s, label]) => <form key={s} action={setQuoteStatus.bind(null, id, s)}><button className={btn}>{label}</button></form>)}
       </div>
+      {conn ? (
+        <form action={sendQuoteEmail.bind(null, id)} className="grid gap-2">
+          <h2 className="font-semibold">{t.sendQuoteEmail}</h2>
+          <input name="to" type="email" required defaultValue={toDefault} placeholder={t.to} aria-label={t.to} className={input} />
+          <input name="subject" required defaultValue={subjectDefault} aria-label={t.subject} className={input} />
+          <textarea name="body" required rows={4} defaultValue={bodyDefault} aria-label={t.message} className={input} />
+          <button className="rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.sendQuoteEmail}</button>
+        </form>
+      ) : <p className="text-sm text-zinc-500">{t.mailNotConnected} <Link href="/settings" className="underline">{t.settings}</Link></p>}
       <form action={updateQuote.bind(null, id)} className="grid grid-cols-2 gap-2">
         <select name="company_id" defaultValue={q.company_id ?? ""} className={input}><option value="">{t.company}: {t.none}</option>{companies?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         <select name="contact_id" defaultValue={q.contact_id ?? ""} className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>

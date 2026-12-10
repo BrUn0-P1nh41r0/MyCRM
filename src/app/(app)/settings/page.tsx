@@ -1,12 +1,21 @@
 import { getT } from "@/i18n";
+import { getConnection } from "@/lib/mail";
 import { createClient } from "@/lib/supabase/server";
+import { createTemplate, deleteTemplate, disconnectMail, syncNow } from "../mail-actions";
 import { saveSettings } from "./actions";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
-  const [{ error, saved }, t] = await Promise.all([searchParams, getT()]);
-  const { data: o } = await (await createClient()).from("organizations").select("*").limit(1).single();
+export default async function Settings({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; mail?: string; synced?: string; more?: string }> }) {
+  const [{ error, saved, mail, synced, more }, t] = await Promise.all([searchParams, getT()]);
+  const supabase = await createClient();
+  const [{ data: o }, conn, { data: templates }] = await Promise.all([
+    supabase.from("organizations").select("*").limit(1).single(),
+    getConnection(supabase),
+    supabase.from("email_templates").select("id,name").order("name"),
+  ]);
+  const tr = t as unknown as Record<string, string>;
+  const mailMsg = mail === "connected" ? t.mailConnected : mail === "disconnected" ? t.mailDisconnected : mail === "reconnect" ? t.mailReconnect : mail === "notConnected" ? t.mailNotConnected : mail ? t.mailError : null;
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{t.companyDetails}</h1>
@@ -23,6 +32,33 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <input name="phone" defaultValue={o?.phone ?? ""} placeholder={t.phone} aria-label={t.phone} className={input} />
         <input name="website" defaultValue={o?.website ?? ""} placeholder={t.website} aria-label={t.website} className={`${input} col-span-2`} />
         <button className="col-span-2 rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.save}</button>
+      </form>
+
+      <h2 className="mt-6 text-xl font-semibold">{t.mailbox}</h2>
+      {mailMsg && <p className={`text-sm ${mail === "connected" || mail === "disconnected" ? "text-green-700" : "text-red-600"}`}>{mailMsg}</p>}
+      {synced !== undefined && <p className="text-sm text-green-700">{synced} {t.imported}. {more && t.moreToImport}</p>}
+      {conn ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm">{t.connectedAs} <b>{conn.email}</b> · {t.lastSynced}: {conn.last_synced_at ? new Date(conn.last_synced_at).toLocaleString() : t.never}</p>
+          <p className="text-sm text-zinc-500">{t.syncNote}</p>
+          <div className="flex gap-2">
+            <form action={syncNow}><button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.syncNow}</button></form>
+            <form action={disconnectMail}><button className="rounded border border-red-600 px-3 py-2 text-sm text-red-600">{t.disconnectMailbox}</button></form>
+          </div>
+        </div>
+      ) : <a href="/api/google/connect" className="w-fit rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.connectMailbox}</a>}
+
+      <h2 className="mt-6 text-xl font-semibold">{t.templates}</h2>
+      <p className="text-sm text-zinc-500">{t.templateHint}</p>
+      <ul>{templates?.map((x) => (
+        <li key={x.id} className="flex justify-between border-b border-zinc-200 py-1 dark:border-zinc-800">{x.name}
+          <form action={deleteTemplate.bind(null, x.id)}><button aria-label={tr.delete} className="text-red-600">×</button></form></li>
+      ))}</ul>
+      <form action={createTemplate} className="grid grid-cols-1 gap-2">
+        <input name="name" required placeholder={t.templateName} aria-label={t.templateName} className={input} />
+        <input name="subject" required placeholder={t.subject} aria-label={t.subject} className={input} />
+        <textarea name="body" required rows={4} placeholder={t.message} aria-label={t.message} className={input} />
+        <button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.newTemplate}</button>
       </form>
     </div>
   );

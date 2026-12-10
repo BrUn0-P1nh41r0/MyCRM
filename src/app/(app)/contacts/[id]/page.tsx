@@ -1,22 +1,30 @@
 import { notFound } from "next/navigation";
 import { getT } from "@/i18n";
+import { getConnection } from "@/lib/mail";
+import { renderTemplate } from "@/lib/template";
 import { createClient } from "@/lib/supabase/server";
+import { sendContactEmail } from "../../mail-actions";
 import { addInteraction, addTag, deleteContact, removeTag, updateContact } from "../../actions";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 const KINDS = ["note", "call", "email", "meeting", "whatsapp"] as const;
 const BASES = ["consent", "contract", "legitimate_interest"] as const;
 
-export default async function ContactPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function ContactPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ mail?: string; tpl?: string }> }) {
+  const [{ id }, { mail, tpl }] = await Promise.all([params, searchParams]);
   const t = await getT();
   const supabase = await createClient();
   const { data: c } = await supabase
     .from("contacts")
-    .select("*, interactions(id,kind,body,occurred_at), contact_tags(tag_id, tags(name))")
+    .select("*, interactions(id,kind,body,occurred_at,direction,subject,link), contact_tags(tag_id, tags(name))")
     .eq("id", id).maybeSingle();
   if (!c) notFound();
   const { data: companies } = await supabase.from("companies").select("id,name").order("name");
+  const conn = await getConnection(supabase);
+  const { data: templates } = conn ? await supabase.from("email_templates").select("id,name,subject,body").order("name") : { data: null };
+  const chosen = templates?.find((x) => x.id === tpl);
+  const vars = { name: c.full_name, company: companies?.find((o) => o.id === c.company_id)?.name ?? "" };
+  const mailMsg = mail === "sent" ? t.mailSent : mail === "failed" ? t.mailFailed : mail === "invalid" ? t.mailInvalid : mail === "notConnected" ? t.mailNotConnected : null;
   const interactions = [...c.interactions].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
   const tr = t as unknown as Record<string, string>;
 
@@ -58,6 +66,27 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
         </form>
       </section>
 
+      <section className="flex flex-col gap-2">
+        <h2 className="font-semibold">{t.sendEmail}</h2>
+        {mailMsg && <p className={`text-sm ${mail === "sent" ? "text-green-700" : "text-red-600"}`}>{mailMsg}</p>}
+        {!conn ? <p className="text-sm text-zinc-500">{t.mailNotConnected}</p> : (
+          <>
+            {!!templates?.length && (
+              <form method="get" className="flex gap-2">
+                <select name="tpl" defaultValue={tpl ?? ""} aria-label={t.useTemplate} className={`${input} flex-1`}>{templates.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+                <button className="rounded border px-3 py-2">{t.useTemplate}</button>
+              </form>
+            )}
+            <form key={tpl ?? "none"} action={sendContactEmail.bind(null, id)} className="grid gap-2">
+              <input name="to" type="email" required defaultValue={c.email ?? ""} placeholder={t.to} aria-label={t.to} className={input} />
+              <input name="subject" required defaultValue={chosen ? renderTemplate(chosen.subject, vars) : ""} placeholder={t.subject} aria-label={t.subject} className={input} />
+              <textarea name="body" required rows={5} defaultValue={chosen ? renderTemplate(chosen.body, vars) : ""} placeholder={t.message} aria-label={t.message} className={input} />
+              <button className="rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.sendEmail}</button>
+            </form>
+          </>
+        )}
+      </section>
+
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">{t.notes}</h2>
         <form action={addInteraction.bind(null, id)} className="flex gap-2">
@@ -68,7 +97,8 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
         <ul className="flex flex-col gap-2">
           {interactions.map((i) => (
             <li key={i.id} className="rounded border border-zinc-200 p-3 dark:border-zinc-800">
-              <div className="text-xs text-zinc-500">{tr[i.kind] ?? t.email} · {new Date(i.occurred_at).toLocaleString()}</div>
+              <div className="text-xs text-zinc-500">{tr[i.kind] ?? t.email}{i.direction === "in" ? " ←" : i.direction === "out" ? " →" : ""} · {new Date(i.occurred_at).toLocaleString()}</div>
+              {i.subject && <div className="font-medium">{i.link ? <a href={i.link} target="_blank" rel="noreferrer" className="underline">{i.subject}</a> : i.subject}</div>}
               <div className="whitespace-pre-wrap">{i.body}</div>
             </li>
           ))}
