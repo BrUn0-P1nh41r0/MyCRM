@@ -40,6 +40,10 @@ const en = {
   openWhatsApp: "Open WhatsApp", whatsappStarted: "WhatsApp chat started", noPhoneForWhatsApp: "Add a valid phone number to use WhatsApp.", templatePick: "Template",
   whatsappHint: "Opens WhatsApp with the message below. Nothing is sent until you press send there.", whatsappMessage: "WhatsApp message",
   channel: "Channel",
+  reports: "Reports", mrr: "MRR (monthly recurring)", arr: "Annual run rate", wonThisMonth: "Won this month", winRate: "Win rate, last 90 days", avgDeal: "Average deal size",
+  avgCycle: "Average sales cycle", days: "days", quoteAcceptance: "Quote acceptance", overdueTasks: "Overdue tasks", dealsByStage: "Deals by stage", wonPerMonth: "One-off value won per month",
+  lostReasons: "Lost reasons", noData: "Not enough data yet.", wonOf: "won of", closedWord: "closed", mrrNote: "MRR adds up the monthly value of every won deal. Cancellations are not tracked yet.",
+  openPipelineOnce: "Open pipeline (one-off)", acceptedOf: "accepted of", answered: "answered",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -84,6 +88,11 @@ const ptPT: Dict = {
   openWhatsApp: "Abrir WhatsApp", whatsappStarted: "Conversa WhatsApp iniciada", noPhoneForWhatsApp: "Adicione um telefone válido para usar o WhatsApp.", templatePick: "Modelo",
   whatsappHint: "Abre o WhatsApp com a mensagem abaixo. Nada é enviado até carregar em enviar lá.", whatsappMessage: "Mensagem de WhatsApp",
   channel: "Canal",
+  reports: "Relatórios", mrr: "MRR (recorrente mensal)", arr: "Recorrente anual", wonThisMonth: "Ganho este mês", winRate: "Taxa de sucesso, últimos 90 dias", avgDeal: "Valor médio por negócio",
+  avgCycle: "Ciclo de venda médio", days: "dias", quoteAcceptance: "Aceitação de orçamentos", overdueTasks: "Tarefas em atraso", dealsByStage: "Negócios por fase", wonPerMonth: "Valor único ganho por mês",
+  lostReasons: "Motivos de perda", noData: "Ainda sem dados suficientes.", wonOf: "ganhos em", closedWord: "fechados", mrrNote: "O MRR soma o valor mensal de todos os negócios ganhos. Os cancelamentos ainda não são registados.",
+  openPipelineOnce: "Pipeline em aberto (valor único)", acceptedOf: "aceites em", answered: "respondidos",
+
 };
 
 const dictionaries: Record<"pt-PT" | "en", Dict> = { "pt-PT": ptPT, en };

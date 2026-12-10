@@ -9,14 +9,14 @@ const WIN_CHANCE: Record<Stage, number> = {
 };
 
 const OPEN: Stage[] = ["lead", "contacted", "discovery_call", "proposal_sent", "negotiation"];
-const WON: Stage[] = ["won", "in_production", "delivered"];
+export const WON_STAGES: Stage[] = ["won", "in_production", "delivered"];
 
 export type DealValue = { stage: Stage; value_once: number; value_monthly: number };
 
 export function summarize(deals: DealValue[]) {
   const sum = (list: DealValue[], f: (d: DealValue) => number) => list.reduce((s, d) => s + f(d), 0);
   const open = deals.filter((d) => OPEN.includes(d.stage));
-  const won = deals.filter((d) => WON.includes(d.stage));
+  const won = deals.filter((d) => WON_STAGES.includes(d.stage));
   return {
     openCount: open.length,
     openOnce: sum(open, (d) => d.value_once),
