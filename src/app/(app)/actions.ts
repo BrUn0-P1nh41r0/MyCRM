@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { cleanNif, isValidNif } from "@/lib/nif";
 import { parseContactsCsv } from "@/lib/csv";
 import { STAGES, WON_STAGES, type Stage } from "@/lib/pipeline";
+import { runEnter } from "@/lib/automations-run";
 import { createClient } from "@/lib/supabase/server";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
@@ -133,6 +134,7 @@ async function setStage(id: string, stage: Stage, reason: string | null) {
   const closed_at = stage === "lost" ? new Date().toISOString() : WON_STAGES.includes(stage) ? (wasWon && cur.closed_at) || new Date().toISOString() : null;
   const { error } = await supabase.from("deals").update({ stage, lost_reason: stage === "lost" ? reason!.trim() : null, closed_at }).eq("id", id);
   if (error) return { error: "invalid" as const };
+  if (cur?.stage !== stage) await runEnter(supabase, id).catch(() => {});
   revalidatePath("/pipeline");
   revalidatePath(`/deals/${id}`);
   return {};

@@ -1,5 +1,6 @@
 import { locales, getLocale, getT } from "@/i18n";
 import { todayLisbon } from "@/lib/calendar";
+import { runStale } from "@/lib/automations-run";
 import { createClient } from "@/lib/supabase/server";
 import { TaskRow, type TaskItem } from "./tasks/task-row";
 import { setLocale, signOut } from "../actions";
@@ -7,6 +8,7 @@ import { setLocale, signOut } from "../actions";
 export default async function Home() {
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
   const { data } = await supabase.auth.getClaims();
+  await runStale(supabase).catch(() => {});
   const today = todayLisbon();
   const { data: due } = await supabase
     .from("tasks").select("id,title,kind,due_date,due_time,contacts(id,full_name),deals(id,title)")
