@@ -60,6 +60,12 @@ export async function addInteraction(id: string, f: FormData) {
   revalidatePath(`/contacts/${id}`);
 }
 
+// Called when the user opens a WhatsApp chat from the CRM. It records that a chat was started, not what was said.
+export async function logWhatsAppStart(id: string, body: string) {
+  await (await createClient()).from("interactions").insert({ contact_id: id, kind: "whatsapp", direction: "out", body });
+  revalidatePath(`/contacts/${id}`);
+}
+
 export async function addTag(id: string, f: FormData) {
   const name = text(f, "tag");
   if (!name) return;
