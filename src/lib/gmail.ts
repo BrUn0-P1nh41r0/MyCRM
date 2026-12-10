@@ -1,5 +1,6 @@
 // The base URLs can be overridden so tests run against a fake Google.
 const TOKEN = `${process.env.GOOGLE_TOKEN_BASE ?? "https://oauth2.googleapis.com"}/token`;
+const REVOKE = `${process.env.GOOGLE_TOKEN_BASE ?? "https://oauth2.googleapis.com"}/revoke`;
 const API = `${process.env.GOOGLE_API_BASE ?? "https://gmail.googleapis.com"}/gmail/v1/users/me`;
 export const SCOPES = "openid email https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly";
 
@@ -124,3 +125,6 @@ export function mapMessages(msgs: GmailMessage[], contacts: Map<string, string>)
   }
   return rows;
 }
+
+// Tells Google to drop the grant, so a disconnected mailbox no longer shows as connected in the Google account. Best effort: the local connection is deleted either way.
+export const revokeToken = (refreshToken: string) => fetch(REVOKE, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: refreshToken }) }).catch(() => {});

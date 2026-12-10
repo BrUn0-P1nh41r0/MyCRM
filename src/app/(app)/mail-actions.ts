@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { sendMail } from "@/lib/gmail";
+import { revokeToken, sendMail } from "@/lib/gmail";
+import { decrypt } from "@/lib/crypto";
 import { accessFor, getConnection, logEmail, syncMailbox } from "@/lib/mail";
 import { loadQuote } from "@/lib/quote-data";
 import { renderQuotePdf } from "@/lib/quote-pdf";
@@ -12,7 +13,10 @@ const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function disconnectMail() {
-  await (await createClient()).from("mail_connections").delete().not("id", "is", null);
+  const supabase = await createClient();
+  const conn = await getConnection(supabase);
+  await supabase.from("mail_connections").delete().not("id", "is", null);
+  if (conn) { try { await revokeToken(decrypt(conn.refresh_token_enc)); } catch {} }
   redirect("/settings?mail=disconnected");
 }
 
