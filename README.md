@@ -19,7 +19,7 @@ npm run dev
 
 Apply `supabase/migrations/*.sql` to the Supabase project in order.
 
-Migrations so far: `0001` foundation, `0002` contacts and companies, `0003` deals, `0004` tasks, `0005` quotes, `0006` email (mailbox connection, templates, email fields on interactions), `0007` Gmail provider.
+Migrations so far: `0001` foundation, `0002` contacts and companies, `0003` deals, `0004` tasks, `0005` quotes, `0006` email (mailbox connection, templates, email fields on interactions), `0007` Gmail provider, `0008` template channel.
 
 ## Checks
 
@@ -40,4 +40,4 @@ The refresh token is encrypted with AES-256-GCM (key only in the env var) and th
 
 ## WhatsApp
 
-Click-to-chat only: the contact page opens `wa.me/<number>?text=...` (works with personal WhatsApp), using the template picked above it (templates are shared with email, the subject is ignored). A bare 9-digit phone number is assumed Portuguese (+351). Nothing is sent or read automatically. The official Cloud API (send/receive inside the CRM) was researched and postponed: it needs a Meta Business account, per-message charges for business-started chats and a number set up for the API.
+Click-to-chat only: the contact page opens `wa.me/<number>?text=...` (works with personal WhatsApp), using a WhatsApp message template picked on the contact page. Message templates are managed in `/settings` and belong to a channel (email or WhatsApp; WhatsApp ones have no subject). A bare 9-digit phone number is assumed Portuguese (+351). Nothing is sent or read automatically. The official Cloud API (send/receive inside the CRM) was researched and postponed: it needs a Meta Business account, per-message charges for business-started chats and a number set up for the API.
