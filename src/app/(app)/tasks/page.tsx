@@ -1,5 +1,6 @@
 import { getT } from "@/i18n";
 import { todayLisbon } from "@/lib/calendar";
+import { runStale } from "@/lib/automations-run";
 import { createClient } from "@/lib/supabase/server";
 import { createTask } from "../actions";
 import { TaskRow, type TaskItem } from "./task-row";
@@ -11,6 +12,7 @@ export default async function Tasks() {
   const t = await getT();
   const tr = t as unknown as Record<string, string>;
   const supabase = await createClient();
+  await runStale(supabase).catch(() => {});
   const [{ data }, { data: contacts }, { data: deals }] = await Promise.all([
     supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,contacts(id,full_name),deals(id,title)").order("due_date").order("due_time", { nullsFirst: true }),
     supabase.from("contacts").select("id,full_name").order("full_name"),
