@@ -3,6 +3,7 @@ import { todayLisbon } from "@/lib/calendar";
 import { eur } from "@/lib/quote";
 import { buildReport, type ReportDeal } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
+import { allRows } from "@/lib/paged";
 
 type Row = { label: string; value: number; text: string };
 
@@ -37,12 +38,12 @@ const Tile = ({ label, value, note }: { label: string; value: string; note?: str
 
 export default async function Reports() {
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
-  const [{ data: deals }, { data: quotes }, { count: overdue }] = await Promise.all([
-    supabase.from("deals").select("stage,value_once,value_monthly,created_at,closed_at,lost_reason"),
-    supabase.from("quotes").select("status"),
+  const [deals, quotes, { count: overdue }] = await Promise.all([
+    allRows((a, b) => supabase.from("deals").select("stage,value_once,value_monthly,created_at,closed_at,lost_reason").order("id").range(a, b)),
+    allRows((a, b) => supabase.from("quotes").select("status").order("id").range(a, b)),
     supabase.from("tasks").select("id", { count: "exact", head: true }).is("done_at", null).lt("due_date", todayLisbon()),
   ]);
-  const r = buildReport((deals ?? []).map((d) => ({ ...d, value_once: Number(d.value_once), value_monthly: Number(d.value_monthly) })) as ReportDeal[], (quotes ?? []).map((q) => q.status));
+  const r = buildReport(deals.map((d) => ({ ...d, value_once: Number(d.value_once), value_monthly: Number(d.value_monthly) })) as ReportDeal[], quotes.map((q) => q.status));
   const tr = t as unknown as Record<string, string>;
   const money = (n: number) => eur(Math.round(n * 100), locale);
   const pct = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`);

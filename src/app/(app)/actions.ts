@@ -7,6 +7,7 @@ import { parseContactsCsv } from "@/lib/csv";
 import { STAGES, WON_STAGES, type Stage } from "@/lib/pipeline";
 import { runEnter } from "@/lib/automations-run";
 import { createClient } from "@/lib/supabase/server";
+import { allRows } from "@/lib/paged";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
 
@@ -87,10 +88,10 @@ export async function importContacts(_: unknown, f: FormData) {
   if (!(file instanceof File) || !file.size) return { error: true };
   const supabase = await createClient();
   const rows = parseContactsCsv(await file.text());
-  const { data: companies } = await supabase.from("companies").select("id,name");
-  const byName = new Map((companies ?? []).map((c) => [c.name.toLowerCase(), c.id]));
-  const { data: existing } = await supabase.from("contacts").select("id,email").not("email", "is", null);
-  const byEmail = new Map((existing ?? []).map((c) => [c.email!.toLowerCase(), c.id]));
+  const companies = await allRows((a, b) => supabase.from("companies").select("id,name").order("id").range(a, b));
+  const byName = new Map(companies.map((c) => [c.name.toLowerCase(), c.id]));
+  const existing = await allRows((a, b) => supabase.from("contacts").select("id,email").not("email", "is", null).order("id").range(a, b));
+  const byEmail = new Map(existing.map((c) => [c.email!.toLowerCase(), c.id]));
   let created = 0, updated = 0, skipped = 0;
   const fresh: Record<string, unknown>[] = [];
   for (const r of rows) {

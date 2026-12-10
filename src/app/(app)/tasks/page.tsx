@@ -5,6 +5,7 @@ import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { createTask } from "../actions";
 import { TaskRow, type TaskItem } from "./task-row";
+import { allRows } from "@/lib/paged";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 const KINDS = ["task", "call", "meeting", "email"] as const;
@@ -15,12 +16,12 @@ export default async function Tasks() {
   const supabase = await createClient();
   await runStale(supabase).catch(() => {});
   const mayDelete = await canDelete(supabase);
-  const [{ data }, { data: contacts }, { data: deals }] = await Promise.all([
-    supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,contacts(id,full_name),deals(id,title)").order("due_date").order("due_time", { nullsFirst: true }),
+  const [data, { data: contacts }, { data: deals }] = await Promise.all([
+    allRows((a, b) => supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,contacts(id,full_name),deals(id,title)").order("due_date").order("due_time", { nullsFirst: true }).order("id").range(a, b)),
     supabase.from("contacts").select("id,full_name").order("full_name"),
     supabase.from("deals").select("id,title").order("title"),
   ]);
-  const items: TaskItem[] = (data ?? []).map((k) => ({
+  const items: TaskItem[] = data.map((k) => ({
     id: k.id, title: k.title, kind: k.kind, due_date: k.due_date, due_time: k.due_time, done: !!k.done_at,
     contact: k.contacts as unknown as TaskItem["contact"], deal: k.deals as unknown as TaskItem["deal"],
   }));
