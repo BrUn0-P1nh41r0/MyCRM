@@ -17,6 +17,11 @@ const en = {
   consent: "Consent", contract: "Contract", legitimate_interest: "Legitimate interest",
   exportData: "Export this person's data", deleteContact: "Delete contact and all data",
   linkedContacts: "Linked contacts", contactsCount: "Contacts",
+  pipeline: "Pipeline", newDeal: "New deal", dealTitle: "Deal title", valueOnce: "One-off price (EUR)", valueMonthly: "Monthly hosting/maintenance (EUR)",
+  expectedClose: "Expected close", stage: "Stage", lostReason: "Lost reason", moveTo: "Move to", cancel: "Cancel", contact: "Contact",
+  openDeals: "Open deals", openValue: "Open pipeline", weightedForecast: "Weighted forecast", wonRecurring: "Won recurring (monthly)", perMonth: "/month",
+  lead: "Lead", contacted: "Contacted", discovery_call: "Discovery call", proposal_sent: "Proposal sent", negotiation: "Negotiation",
+  won: "Won", lost: "Lost", in_production: "In production", delivered: "Delivered", lostReasonRequired: "A reason is required to mark a deal as lost.",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -37,7 +42,12 @@ const ptPT: Dict = {
   gdpr: "Privacidade (RGPD)", legalBasis: "Base legal", consentAt: "Consentimento dado em", consentSource: "Origem do consentimento",
   consent: "Consentimento", contract: "Contrato", legitimate_interest: "Interesse legítimo",
   exportData: "Exportar os dados desta pessoa", deleteContact: "Eliminar contacto e todos os dados",
-  linkedContacts: "Contactos associados", contactsCount: "Contactos",
+ linkedContacts: "Contactos associados", contactsCount: "Contactos",
+  pipeline: "Pipeline", newDeal: "Novo negócio", dealTitle: "Título do negócio", valueOnce: "Preço único (EUR)", valueMonthly: "Alojamento/manutenção mensal (EUR)",
+  expectedClose: "Fecho previsto", stage: "Fase", lostReason: "Motivo da perda", moveTo: "Mover para", cancel: "Cancelar", contact: "Contacto",
+  openDeals: "Negócios em aberto", openValue: "Pipeline em aberto", weightedForecast: "Previsão ponderada", wonRecurring: "Recorrente ganho (mensal)", perMonth: "/mês",
+  lead: "Lead", contacted: "Contactado", discovery_call: "Chamada de descoberta", proposal_sent: "Proposta enviada", negotiation: "Negociação",
+  won: "Ganho", lost: "Perdido", in_production: "Em produção", delivered: "Entregue", lostReasonRequired: "É necessário indicar o motivo para marcar como perdido.",
 };
 
 const dictionaries: Record<"pt-PT" | "en", Dict> = { "pt-PT": ptPT, en };
