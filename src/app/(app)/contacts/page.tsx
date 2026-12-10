@@ -3,6 +3,7 @@ import { getT } from "@/i18n";
 import { createClient } from "@/lib/supabase/server";
 import { createContact } from "../actions";
 import { ImportForm } from "./import-form";
+import { allRows } from "@/lib/paged";
 
 const PAGE = 25;
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
@@ -17,7 +18,7 @@ export default async function Contacts({ searchParams }: { searchParams: Promise
   const term = q.replace(/[,()%*\\]/g, " ").trim();
   if (term) query = query.or(`full_name.ilike.%${term}%,email.ilike.%${term}%`);
   const { data: contacts, count } = await query;
-  const { data: companies } = await supabase.from("companies").select("id,name").order("name");
+  const companies = await allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b));
   const qs = (n: number) => `/contacts?${new URLSearchParams({ q, page: String(n) })}`;
 
   return (

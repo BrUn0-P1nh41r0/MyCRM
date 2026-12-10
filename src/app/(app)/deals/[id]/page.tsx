@@ -6,6 +6,7 @@ import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { createQuote } from "../../quotes/actions";
 import { deleteDeal, updateDeal } from "../../actions";
+import { allRows } from "@/lib/paged";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -16,9 +17,9 @@ export default async function DealPage({ params, searchParams }: { params: Promi
   const mayDelete = await canDelete(supabase);
   const { data: d } = await supabase.from("deals").select("*").eq("id", id).maybeSingle();
   if (!d) notFound();
-  const [{ data: contacts }, { data: companies }] = await Promise.all([
-    supabase.from("contacts").select("id,full_name").order("full_name"),
-    supabase.from("companies").select("id,name").order("name"),
+  const [contacts, companies] = await Promise.all([
+    allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
+    allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b)),
   ]);
   const { data: quotes } = await supabase.from("quotes").select("id,number,status").eq("deal_id", id).order("created_at");
   const tr = t as unknown as Record<string, string>;
