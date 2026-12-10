@@ -24,7 +24,10 @@ export async function syncNow() {
 
 export async function createTemplate(f: FormData) {
   const [name, subject, body] = [text(f, "name"), text(f, "subject"), text(f, "body")];
-  if (name && subject && body) await (await createClient()).from("email_templates").insert({ name, subject, body });
+  const channel = f.get("channel") === "whatsapp" ? "whatsapp" : "email";
+  if (name && body && (channel === "whatsapp" || subject)) {
+    await (await createClient()).from("email_templates").insert({ name, body, channel, subject: channel === "email" ? subject : null });
+  } else redirect("/settings?error=1");
   revalidatePath("/settings");
 }
 

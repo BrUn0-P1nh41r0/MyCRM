@@ -12,8 +12,8 @@ const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dar
 const KINDS = ["note", "call", "email", "meeting", "whatsapp"] as const;
 const BASES = ["consent", "contract", "legitimate_interest"] as const;
 
-export default async function ContactPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ mail?: string; tpl?: string }> }) {
-  const [{ id }, { mail, tpl }] = await Promise.all([params, searchParams]);
+export default async function ContactPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ mail?: string; tpl?: string; wtpl?: string }> }) {
+  const [{ id }, { mail, tpl, wtpl }] = await Promise.all([params, searchParams]);
   const t = await getT();
   const supabase = await createClient();
   const { data: c } = await supabase
@@ -23,11 +23,14 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   if (!c) notFound();
   const { data: companies } = await supabase.from("companies").select("id,name").order("name");
   const conn = await getConnection(supabase);
-  const { data: templates } = await supabase.from("email_templates").select("id,name,subject,body").order("name");
+  const { data: all } = await supabase.from("email_templates").select("id,name,subject,body,channel").order("name");
+  const templates = all?.filter((x) => x.channel === "email");
+  const waTemplates = all?.filter((x) => x.channel === "whatsapp");
   const chosen = templates?.find((x) => x.id === tpl);
+  const waChosen = waTemplates?.find((x) => x.id === wtpl);
   const vars = { name: c.full_name, company: companies?.find((o) => o.id === c.company_id)?.name ?? "" };
   const waNumber = whatsappNumber(c.phone);
-  const waText = chosen ? renderTemplate(chosen.body, vars) : "";
+  const waText = waChosen ? renderTemplate(waChosen.body, vars) : "";
   const mailMsg = mail === "sent" ? t.mailSent : mail === "failed" ? t.mailFailed : mail === "invalid" ? t.mailInvalid : mail === "notConnected" ? t.mailNotConnected : null;
   const interactions = [...c.interactions].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
   const tr = t as unknown as Record<string, string>;
@@ -70,17 +73,17 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         </form>
       </section>
 
-      {!!templates?.length && (
-        <form method="get" className="flex gap-2">
-          <select name="tpl" defaultValue={tpl ?? ""} aria-label={t.templatePick} className={`${input} flex-1`}>{templates.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
-          <button className="rounded border px-3 py-2">{t.useTemplate}</button>
-        </form>
-      )}
-
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">{t.whatsapp}</h2>
         {waNumber ? (
           <>
+            {!!waTemplates?.length && (
+              <form method="get" className="flex gap-2">
+                {tpl && <input type="hidden" name="tpl" value={tpl} />}
+                <select name="wtpl" defaultValue={wtpl ?? ""} aria-label={t.templatePick} className={`${input} flex-1`}>{waTemplates.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+                <button className="rounded border px-3 py-2">{t.useTemplate}</button>
+              </form>
+            )}
             <p className="text-sm text-zinc-500">{t.whatsappHint}</p>
             {waText && <p className="whitespace-pre-wrap rounded border border-zinc-200 p-3 text-sm dark:border-zinc-800">{waText}</p>}
             <WhatsAppButton href={whatsappUrl(waNumber, waText)} label={t.openWhatsApp} log={logWhatsAppStart.bind(null, id, t.whatsappStarted + (waText ? `: ${waText.slice(0, 200)}` : ""))} />
@@ -93,9 +96,16 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         {mailMsg && <p className={`text-sm ${mail === "sent" ? "text-green-700" : "text-red-600"}`}>{mailMsg}</p>}
         {!conn ? <p className="text-sm text-zinc-500">{t.mailNotConnected}</p> : (
           <>
+            {!!templates?.length && (
+              <form method="get" className="flex gap-2">
+                {wtpl && <input type="hidden" name="wtpl" value={wtpl} />}
+                <select name="tpl" defaultValue={tpl ?? ""} aria-label={t.templatePick} className={`${input} flex-1`}>{templates.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+                <button className="rounded border px-3 py-2">{t.useTemplate}</button>
+              </form>
+            )}
             <form key={tpl ?? "none"} action={sendContactEmail.bind(null, id)} className="grid gap-2">
               <input name="to" type="email" required defaultValue={c.email ?? ""} placeholder={t.to} aria-label={t.to} className={input} />
-              <input name="subject" required defaultValue={chosen ? renderTemplate(chosen.subject, vars) : ""} placeholder={t.subject} aria-label={t.subject} className={input} />
+              <input name="subject" required defaultValue={chosen?.subject ? renderTemplate(chosen.subject, vars) : ""} placeholder={t.subject} aria-label={t.subject} className={input} />
               <textarea name="body" required rows={5} defaultValue={chosen ? renderTemplate(chosen.body, vars) : ""} placeholder={t.message} aria-label={t.message} className={input} />
               <button className="rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.sendEmail}</button>
             </form>

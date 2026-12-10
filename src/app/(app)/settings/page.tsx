@@ -12,7 +12,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const [{ data: o }, conn, { data: templates }] = await Promise.all([
     supabase.from("organizations").select("*").limit(1).single(),
     getConnection(supabase),
-    supabase.from("email_templates").select("id,name").order("name"),
+    supabase.from("email_templates").select("id,name,channel").order("name"),
   ]);
   const tr = t as unknown as Record<string, string>;
   const mailMsg = mail === "connected" ? t.mailConnected : mail === "disconnected" ? t.mailDisconnected : mail === "reconnect" ? t.mailReconnect : mail === "notConnected" ? t.mailNotConnected : mail ? t.mailError : null;
@@ -51,12 +51,13 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <h2 className="mt-6 text-xl font-semibold">{t.templates}</h2>
       <p className="text-sm text-zinc-500">{t.templateHint}</p>
       <ul>{templates?.map((x) => (
-        <li key={x.id} className="flex justify-between border-b border-zinc-200 py-1 dark:border-zinc-800">{x.name}
+        <li key={x.id} className="flex justify-between border-b border-zinc-200 py-1 dark:border-zinc-800"><span>{x.name} <span className="text-xs text-zinc-500">· {x.channel === "whatsapp" ? t.whatsapp : t.email}</span></span>
           <form action={deleteTemplate.bind(null, x.id)}><button aria-label={tr.delete} className="text-red-600">×</button></form></li>
       ))}</ul>
       <form action={createTemplate} className="grid grid-cols-1 gap-2">
         <input name="name" required placeholder={t.templateName} aria-label={t.templateName} className={input} />
-        <input name="subject" required placeholder={t.subject} aria-label={t.subject} className={input} />
+        <select name="channel" aria-label={t.channel} className={input}><option value="email">{t.email}</option><option value="whatsapp">{t.whatsapp}</option></select>
+        <input name="subject" placeholder={`${t.subject} (${t.email})`} aria-label={t.subject} className={input} />
         <textarea name="body" required rows={4} placeholder={t.message} aria-label={t.message} className={input} />
         <button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.newTemplate}</button>
       </form>
