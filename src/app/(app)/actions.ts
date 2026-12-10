@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cleanNif, isValidNif } from "@/lib/nif";
 import { parseContactsCsv } from "@/lib/csv";
+import { STAGES, type Stage } from "@/lib/pipeline";
 import { createClient } from "@/lib/supabase/server";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
@@ -94,4 +95,63 @@ export async function importContacts(_: unknown, f: FormData) {
   }
   revalidatePath("/contacts");
   return { created, updated, skipped };
+}
+
+// "1.234,50" and "1234.50" both work; anything invalid or negative becomes 0.
+const money = (f: FormData, k: string) => {
+  const raw = String(f.get(k) ?? "").trim().replace(/\s/g, "");
+  // With a comma, dots are thousands separators ("1.500,50"); without one, the dot is the decimal point.
+  const n = Number(raw.includes(",") ? raw.replace(/\./g, "").replace(",", ".") : raw);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+
+const dealFields = (f: FormData) => ({
+  title: text(f, "title"), contact_id: text(f, "contact_id"), company_id: text(f, "company_id"),
+  value_once: money(f, "value_once"), value_monthly: money(f, "value_monthly"), expected_close: text(f, "expected_close"),
+});
+
+export async function createDeal(f: FormData) {
+  const { data, error } = await (await createClient()).from("deals").insert(dealFields(f)).select("id").single();
+  if (error) redirect("/pipeline?error=1");
+  redirect(`/deals/${data.id}`);
+}
+
+// Single place that changes a deal's stage, so closed_at and lost_reason stay consistent.
+async function setStage(id: string, stage: Stage, reason: string | null) {
+  if (!STAGES.includes(stage)) return { error: "invalid" as const };
+  if (stage === "lost" && !reason?.trim()) return { error: "lostReasonRequired" as const };
+  const { error } = await (await createClient()).from("deals").update({
+    stage,
+    lost_reason: stage === "lost" ? reason!.trim() : null,
+    closed_at: stage === "won" || stage === "lost" ? new Date().toISOString() : null,
+  }).eq("id", id);
+  if (error) return { error: "invalid" as const };
+  revalidatePath("/pipeline");
+  revalidatePath(`/deals/${id}`);
+  return {};
+}
+
+export async function moveDeal(id: string, stage: Stage, reason: string | null) {
+  return setStage(id, stage, reason);
+}
+
+export async function updateDeal(id: string, f: FormData) {
+  const supabase = await createClient();
+  await supabase.from("deals").update(dealFields(f)).eq("id", id);
+  const stage = String(f.get("stage")) as Stage;
+  const { data } = await supabase.from("deals").select("stage").eq("id", id).single();
+  const reason = text(f, "lost_reason");
+  if (data && data.stage === stage && stage === "lost" && reason) {
+    await supabase.from("deals").update({ lost_reason: reason }).eq("id", id);
+  } else if (data && data.stage !== stage) {
+    const r = await setStage(id, stage, reason);
+    if (r.error) redirect(`/deals/${id}?error=${r.error}`);
+  }
+  revalidatePath(`/deals/${id}`);
+  redirect(`/deals/${id}`);
+}
+
+export async function deleteDeal(id: string) {
+  await (await createClient()).from("deals").delete().eq("id", id);
+  redirect("/pipeline");
 }
