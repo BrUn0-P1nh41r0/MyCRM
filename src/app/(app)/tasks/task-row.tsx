@@ -6,7 +6,7 @@ export type TaskItem = {
   contact: { id: string; full_name: string } | null; deal: { id: string; title: string } | null;
 };
 
-export function TaskRow({ task: k, t, overdue }: { task: TaskItem; t: Record<string, string>; overdue?: boolean }) {
+export function TaskRow({ task: k, t, overdue, mayDelete }: { task: TaskItem; t: Record<string, string>; overdue?: boolean; mayDelete?: boolean }) {
   return (
     <li className="flex flex-wrap items-center gap-3 py-2">
       <form action={setTaskDone.bind(null, k.id, !k.done)}>
@@ -20,9 +20,9 @@ export function TaskRow({ task: k, t, overdue }: { task: TaskItem; t: Record<str
           {k.deal && <> · <Link href={`/deals/${k.deal.id}`}>{k.deal.title}</Link></>}
         </div>
       </div>
-      <form action={deleteTask.bind(null, k.id)}>
+      {mayDelete && <form action={deleteTask.bind(null, k.id)}>
         <button className="text-sm text-red-600" aria-label={`${t.delete}: ${k.title}`}>{t.delete}</button>
-      </form>
+      </form>}
     </li>
   );
 }

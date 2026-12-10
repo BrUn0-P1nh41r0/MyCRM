@@ -20,7 +20,7 @@ npm run dev
 
 Apply `supabase/migrations/*.sql` to the Supabase project in order.
 
-Migrations so far: `0001` foundation, `0002` contacts and companies, `0003` deals, `0004` tasks, `0005` quotes, `0006` email (mailbox connection, templates, email fields on interactions), `0007` Gmail provider, `0008` template channel, `0009` automations, `0010` staff, `0011` lock sent quotes.
+Migrations so far: `0001` foundation, `0002` contacts and companies, `0003` deals, `0004` tasks, `0005` quotes, `0006` email (mailbox connection, templates, email fields on interactions), `0007` Gmail provider, `0008` template channel, `0009` automations, `0010` staff, `0011` lock sent quotes, `0012` owner-only deletes.
 
 ## Checks
 
@@ -54,3 +54,9 @@ Rules are managed in `/automations`; the only action is creating a task, which s
 ## Staff accounts
 
 The owner creates staff in `/settings` → Team (email plus a temporary password). Staff join the owner's organization as `member`: they see all CRM data, but cannot manage the team or edit company details, and everyone can change their own password there. Each user connects their own Gmail. Creating users needs the Supabase secret (service-role) key in the server environment as `SUPABASE_SERVICE_ROLE_KEY` (Vercel → Settings → Environment Variables, never in the code); without it the Team section only shows a hint. Removing a staff member deletes their account (their tasks, contacts and deals stay). Turning off public signups in Supabase does not affect this, because accounts are created by the server, not by the public signup form.
+
+## Roles and backups
+
+Only the owner can delete contacts, companies, deals, tasks, quotes, notes, tags, templates and automations; staff can read, create and edit (and remove quote lines and tag links). The rule lives in the database (`can_delete()` in `0012`), so it also holds for direct API calls; `src/lib/role.ts` only hides the buttons. To let another role delete later, change both. Per-user permission checklists are not built.
+
+The free Supabase plan keeps no backups. The owner downloads one from `/settings` → Backup (a JSON file of all business tables, without logins or the mailbox token); a weekly reminder is scheduled. There is no restore button: a restore is a manual import, and the quote number counter is set from the highest quote number.

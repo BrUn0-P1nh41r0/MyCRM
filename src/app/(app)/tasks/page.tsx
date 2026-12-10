@@ -1,6 +1,7 @@
 import { getT } from "@/i18n";
 import { todayLisbon } from "@/lib/calendar";
 import { runStale } from "@/lib/automations-run";
+import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { createTask } from "../actions";
 import { TaskRow, type TaskItem } from "./task-row";
@@ -13,6 +14,7 @@ export default async function Tasks() {
   const tr = t as unknown as Record<string, string>;
   const supabase = await createClient();
   await runStale(supabase).catch(() => {});
+  const mayDelete = await canDelete(supabase);
   const [{ data }, { data: contacts }, { data: deals }] = await Promise.all([
     supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,contacts(id,full_name),deals(id,title)").order("due_date").order("due_time", { nullsFirst: true }),
     supabase.from("contacts").select("id,full_name").order("full_name"),
@@ -50,7 +52,7 @@ export default async function Tasks() {
         <section key={g.key}>
           <h2 className={`font-semibold ${g.overdue ? "text-red-600" : ""}`}>{tr[g.key]} ({g.rows.length})</h2>
           <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-            {g.rows.map((k) => <TaskRow key={k.id} task={k} t={tr} overdue={g.overdue} />)}
+            {g.rows.map((k) => <TaskRow key={k.id} task={k} t={tr} overdue={g.overdue} mayDelete={mayDelete} />)}
           </ul>
         </section>
       ))}

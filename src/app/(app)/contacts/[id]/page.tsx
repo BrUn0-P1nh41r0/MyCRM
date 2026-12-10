@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getT } from "@/i18n";
 import { getConnection } from "@/lib/mail";
 import { renderTemplate } from "@/lib/template";
+import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { sendContactEmail } from "../../mail-actions";
 import { WhatsAppButton } from "./whatsapp-button";
@@ -16,6 +17,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   const [{ id }, { mail, tpl, wtpl }] = await Promise.all([params, searchParams]);
   const t = await getT();
   const supabase = await createClient();
+  const mayDelete = await canDelete(supabase);
   const { data: c } = await supabase
     .from("contacts")
     .select("*, interactions(id,kind,body,occurred_at,direction,subject,link), contact_tags(tag_id, tags(name))")
@@ -133,9 +135,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
 
       <div className="flex gap-3">
         <a href={`/contacts/${id}/export`} className="rounded border px-3 py-2">{t.exportData}</a>
-        <form action={deleteContact.bind(null, id)}>
+        {mayDelete && <form action={deleteContact.bind(null, id)}>
           <button className="rounded border border-red-600 px-3 py-2 text-red-600">{t.deleteContact}</button>
-        </form>
+        </form>}
       </div>
     </div>
   );

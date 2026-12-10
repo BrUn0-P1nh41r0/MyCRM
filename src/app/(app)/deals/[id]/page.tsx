@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getT } from "@/i18n";
 import { STAGES } from "@/lib/pipeline";
+import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { createQuote } from "../../quotes/actions";
 import { deleteDeal, updateDeal } from "../../actions";
@@ -12,6 +13,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
   const [{ id }, { error }] = await Promise.all([params, searchParams]);
   const t = await getT();
   const supabase = await createClient();
+  const mayDelete = await canDelete(supabase);
   const { data: d } = await supabase.from("deals").select("*").eq("id", id).maybeSingle();
   if (!d) notFound();
   const [{ data: contacts }, { data: companies }] = await Promise.all([
@@ -40,7 +42,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
         <ul>{quotes?.map((q) => <li key={q.id}><Link href={`/quotes/${q.id}`} className="underline">{q.number}</Link> <span className="text-sm text-zinc-500">{tr[q.status]}</span></li>)}</ul>
         <form action={createQuote}><input type="hidden" name="deal_id" value={id} /><button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.createQuote}</button></form>
       </section>
-      <form action={deleteDeal.bind(null, id)}><button className="rounded border border-red-600 px-3 py-2 text-red-600">{t.delete}</button></form>
+      {mayDelete && <form action={deleteDeal.bind(null, id)}><button className="rounded border border-red-600 px-3 py-2 text-red-600">{t.delete}</button></form>}
     </div>
   );
 }
