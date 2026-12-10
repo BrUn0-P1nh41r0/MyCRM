@@ -7,7 +7,6 @@ import { accessFor, getConnection, logEmail, syncMailbox } from "@/lib/mail";
 import { loadQuote } from "@/lib/quote-data";
 import { renderQuotePdf } from "@/lib/quote-pdf";
 import { createClient } from "@/lib/supabase/server";
-import { setQuoteStatus } from "./quotes/actions";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -57,7 +56,9 @@ export async function sendQuoteEmail(id: string, f: FormData) {
   } catch { return back("mail=failed"); }
   const contactId = q!.contactId ?? (await contactIdFor(supabase, to));
   if (contactId) await logEmail(supabase, conn!.organization_id, contactId, { direction: "out", subject, body, external_id: sentId });
-  await setQuoteStatus(id, "sent");
+  // Only a draft becomes "sent": re-sending an accepted or rejected quote must not wipe its answer.
+  await supabase.from("quotes").update({ status: "sent", sent_at: new Date().toISOString(), responded_at: null }).eq("id", id).eq("status", "draft");
+  revalidatePath(`/quotes/${id}`);
   back("mail=sent");
 }
 

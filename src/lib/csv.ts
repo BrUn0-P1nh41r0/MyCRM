@@ -11,7 +11,9 @@ export function parseContactsCsv(text: string): ContactRow[] {
     delimitersToGuess: [",", ";", "\t"],
     transformHeader: (h) => h.trim().toLowerCase(),
   });
-  return data.map((r) => Object.fromEntries(CONTACT_COLUMNS.map((c) => [c, (r[c] ?? "").trim()])) as ContactRow);
+  // Undo the apostrophe export adds before = + - @ (see toContactsCsv), so a phone like +351... survives export then import.
+  const unquote = (v: string) => v.replace(/^'(?=[=+\-@])/, "");
+  return data.map((r) => Object.fromEntries(CONTACT_COLUMNS.map((c) => [c, unquote((r[c] ?? "").trim())])) as ContactRow);
 }
 
 // A leading = + - @ makes Excel run the cell as a formula, so neutralise it.
