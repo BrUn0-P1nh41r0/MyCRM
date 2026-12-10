@@ -155,3 +155,30 @@ export async function deleteDeal(id: string) {
   await (await createClient()).from("deals").delete().eq("id", id);
   redirect("/pipeline");
 }
+
+const TASK_KINDS = ["task", "call", "meeting", "email"];
+
+export async function createTask(f: FormData) {
+  const kind = String(f.get("kind"));
+  const due_date = text(f, "due_date");
+  if (!due_date) redirect("/tasks?error=1");
+  const { error } = await (await createClient()).from("tasks").insert({
+    title: text(f, "title"), kind: TASK_KINDS.includes(kind) ? kind : "task", due_date,
+    due_time: text(f, "due_time"), notes: text(f, "notes"), contact_id: text(f, "contact_id"), deal_id: text(f, "deal_id"),
+  });
+  redirect(error ? "/tasks?error=1" : "/tasks");
+}
+
+export async function setTaskDone(id: string, done: boolean) {
+  await (await createClient()).from("tasks").update({ done_at: done ? new Date().toISOString() : null }).eq("id", id);
+  revalidatePath("/tasks");
+  revalidatePath("/calendar");
+  revalidatePath("/");
+}
+
+export async function deleteTask(id: string) {
+  await (await createClient()).from("tasks").delete().eq("id", id);
+  revalidatePath("/tasks");
+  revalidatePath("/calendar");
+  revalidatePath("/");
+}
