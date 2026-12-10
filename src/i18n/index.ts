@@ -31,6 +31,12 @@ const en = {
   subtotal: "Subtotal", vat: "VAT", total: "Total", downloadPdf: "Download PDF", emailQuote: "Email quote", markSent: "Mark as sent", markAccepted: "Mark accepted",
   markRejected: "Mark rejected", backToDraft: "Back to draft", settingsIncomplete: "Your company details are incomplete, so the PDF will show them empty.", createQuote: "Create quote",
   noItems: "No lines yet.", quoteFromDeal: "Quotes for this deal", quoteNotOk: "Could not save. Check the values.",
+  mailbox: "Mailbox", connectMailbox: "Connect Microsoft 365 / Outlook", disconnectMailbox: "Disconnect mailbox", connectedAs: "Connected as", syncNow: "Sync mail now",
+  lastSynced: "Last synced", never: "never", imported: "emails imported", moreToImport: "More to import, press again.", mailNotConnected: "Connect your mailbox in Settings first.",
+  mailReconnect: "The mailbox login expired. Connect it again.", mailError: "Could not connect the mailbox.", mailConnected: "Mailbox connected.", mailDisconnected: "Mailbox disconnected.",
+  mailSent: "Email sent.", mailFailed: "Could not send the email.", mailInvalid: "Check the address, subject and message.", sendEmail: "Send email", sendQuoteEmail: "Send quote by email",
+  to: "To", subject: "Subject", message: "Message", templates: "Email templates", templateName: "Template name", newTemplate: "Add template", useTemplate: "Use template",
+  templateHint: "Placeholders: {{name}} (contact), {{company}}. Plain text.", syncNote: "Sync imports emails to or from your contacts (last 30 days on first run).",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -66,6 +72,12 @@ const ptPT: Dict = {
   subtotal: "Total sem IVA", vat: "IVA", total: "Total", downloadPdf: "Descarregar PDF", emailQuote: "Enviar por email", markSent: "Marcar como enviado", markAccepted: "Marcar como aceite",
   markRejected: "Marcar como recusado", backToDraft: "Voltar a rascunho", settingsIncomplete: "Os dados da sua empresa estão incompletos, por isso o PDF vai mostrá-los vazios.", createQuote: "Criar orçamento",
   noItems: "Ainda sem linhas.", quoteFromDeal: "Orçamentos deste negócio", quoteNotOk: "Não foi possível guardar. Verifique os valores.",
+  mailbox: "Caixa de correio", connectMailbox: "Ligar Microsoft 365 / Outlook", disconnectMailbox: "Desligar caixa de correio", connectedAs: "Ligada como", syncNow: "Sincronizar email agora",
+  lastSynced: "Última sincronização", never: "nunca", imported: "emails importados", moreToImport: "Há mais para importar, carregue outra vez.", mailNotConnected: "Ligue primeiro a sua caixa de correio nas Definições.",
+  mailReconnect: "O acesso à caixa de correio expirou. Ligue-a de novo.", mailError: "Não foi possível ligar a caixa de correio.", mailConnected: "Caixa de correio ligada.", mailDisconnected: "Caixa de correio desligada.",
+  mailSent: "Email enviado.", mailFailed: "Não foi possível enviar o email.", mailInvalid: "Verifique o endereço, o assunto e a mensagem.", sendEmail: "Enviar email", sendQuoteEmail: "Enviar orçamento por email",
+  to: "Para", subject: "Assunto", message: "Mensagem", templates: "Modelos de email", templateName: "Nome do modelo", newTemplate: "Adicionar modelo", useTemplate: "Usar modelo",
+  templateHint: "Campos: {{name}} (contacto), {{company}}. Texto simples.", syncNote: "A sincronização importa os emails de e para os seus contactos (últimos 30 dias na primeira vez).",
 
 };
 
