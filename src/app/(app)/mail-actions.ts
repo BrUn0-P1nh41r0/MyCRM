@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { sendMail } from "@/lib/graph";
+import { sendMail } from "@/lib/gmail";
 import { accessFor, getConnection, logEmail, syncMailbox } from "@/lib/mail";
 import { loadQuote } from "@/lib/quote-data";
 import { renderQuotePdf } from "@/lib/quote-pdf";
@@ -47,7 +47,7 @@ export async function sendQuoteEmail(id: string, f: FormData) {
   if (!conn || !q) back("mail=notConnected");
   let sentId: string;
   try {
-    const access = await accessFor(supabase, conn!);
+    const access = await accessFor(conn!);
     const pdf = await renderQuotePdf(q!.pdf);
     const name = `${q!.pdf.language === "en" ? "Quote" : "Orcamento"}-${q!.pdf.number.replace("/", "-")}.pdf`;
     sentId = await sendMail(access, { to, subject, body, pdf: { name, bytes: pdf } });
@@ -66,7 +66,7 @@ export async function sendContactEmail(contactId: string, f: FormData) {
   const conn = await getConnection(supabase);
   if (!conn) back("mail=notConnected");
   let sentId: string;
-  try { sentId = await sendMail(await accessFor(supabase, conn!), { to, subject, body }); } catch { return back("mail=failed"); }
+  try { sentId = await sendMail(await accessFor(conn!), { to, subject, body }); } catch { return back("mail=failed"); }
   await logEmail(supabase, conn!.organization_id, contactId, { direction: "out", subject, body, external_id: sentId });
   back("mail=sent");
 }

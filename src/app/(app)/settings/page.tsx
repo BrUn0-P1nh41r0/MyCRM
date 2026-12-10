@@ -46,7 +46,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <form action={disconnectMail}><button className="rounded border border-red-600 px-3 py-2 text-sm text-red-600">{t.disconnectMailbox}</button></form>
           </div>
         </div>
-      ) : <a href="/api/microsoft/connect" className="w-fit rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.connectMailbox}</a>}
+      ) : <a href="/api/google/connect" className="w-fit rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.connectMailbox}</a>}
 
       <h2 className="mt-6 text-xl font-semibold">{t.templates}</h2>
       <p className="text-sm text-zinc-500">{t.templateHint}</p>

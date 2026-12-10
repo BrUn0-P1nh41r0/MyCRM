@@ -1,5 +1,5 @@
-import { decrypt, encrypt } from "@/lib/crypto";
-import { deltaPage, initialDeltaUrl, mapMessages, refreshAccess } from "@/lib/graph";
+import { decrypt } from "@/lib/crypto";
+import { fetchMetadata, getProfile, historySince, listIds, mapMessages, NotFound, refreshAccess } from "@/lib/gmail";
 import { createClient } from "@/lib/supabase/server";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -7,12 +7,7 @@ type Db = Awaited<ReturnType<typeof createClient>>;
 export const getConnection = async (supabase: Db) => (await supabase.from("mail_connections").select("*").maybeSingle()).data;
 type Conn = NonNullable<Awaited<ReturnType<typeof getConnection>>>;
 
-// Microsoft rotates the refresh token on every use, so the new one must be saved each time.
-export async function accessFor(supabase: Db, conn: Conn) {
-  const t = await refreshAccess(decrypt(conn.refresh_token_enc));
-  await supabase.from("mail_connections").update({ refresh_token_enc: encrypt(t.refresh_token) }).eq("id", conn.id);
-  return t.access_token;
-}
+export const accessFor = (conn: Conn) => refreshAccess(decrypt(conn.refresh_token_enc));
 
 export async function logEmail(supabase: Db, orgId: string, contactId: string, e: { direction: "in" | "out"; subject: string; body: string; external_id: string }) {
   await supabase.from("interactions").upsert(
@@ -21,35 +16,39 @@ export async function logEmail(supabase: Db, orgId: string, contactId: string, e
   );
 }
 
-// On-demand sync of Inbox and Sent Items via delta queries. Capped per call so it fits a serverless time limit; press again for more.
-export async function syncMailbox(supabase: Db, maxPages = 4) {
+const INITIAL_CAP = 150; // shortcut: first sync imports at most the 150 newest contact-related emails of the last 30 days
+
+// On-demand sync using Gmail's history cursor. The first run searches only for mail involving your contacts (not the whole mailbox).
+export async function syncMailbox(supabase: Db) {
   const conn = await getConnection(supabase);
   if (!conn) return { error: "notConnected" as const };
   let access: string;
-  try { access = await accessFor(supabase, conn); } catch { return { error: "reconnect" as const }; }
+  try { access = await accessFor(conn); } catch { return { error: "reconnect" as const }; }
   const { data: cs } = await supabase.from("contacts").select("id,email").not("email", "is", null);
   const contacts = new Map((cs ?? []).map((c) => [c.email!.toLowerCase(), c.id]));
-  const since = new Date(Date.now() - 30 * 864e5).toISOString(); // shortcut: first sync only looks back 30 days
-  let imported = 0, more = false;
-  const links: { inbox_link?: string; sent_link?: string } = {};
+
+  let ids: string[] = [], cursor: string | null = conn.history_id, more = false;
   try {
-    for (const [folder, col, dir] of [["inbox", "inbox_link", "in"], ["sentitems", "sent_link", "out"]] as const) {
-      let link = conn[col] ?? initialDeltaUrl(folder, since);
-      for (let i = 0; i < maxPages; i++) {
-        const page = await deltaPage(access, link);
-        const rows = mapMessages(page.value, dir, contacts).map((r) => ({ ...r, organization_id: conn.organization_id }));
-        if (rows.length) {
-          const { data } = await supabase.from("interactions").upsert(rows, { onConflict: "organization_id,contact_id,external_id", ignoreDuplicates: true }).select("id");
-          imported += data?.length ?? 0;
-        }
-        if (page["@odata.nextLink"]) { link = page["@odata.nextLink"]; if (i === maxPages - 1) more = true; continue; }
-        link = page["@odata.deltaLink"] ?? link;
-        break;
-      }
-      links[col] = link;
+    if (cursor) {
+      try { ({ ids, cursor, more } = await historySince(access, cursor, 5)); } catch (e) { if (!(e instanceof NotFound)) throw e; cursor = null; } // cursor too old: start over
     }
-  } finally {
-    await supabase.from("mail_connections").update({ ...links, last_synced_at: new Date().toISOString() }).eq("id", conn.id);
+    if (!cursor) {
+      cursor = (await getProfile(access)).historyId; // taken before listing so nothing arriving meanwhile is missed
+      const emails = [...contacts.keys()], found = new Set<string>();
+      for (let i = 0; i < emails.length && found.size < INITIAL_CAP; i += 15) {
+        const who = emails.slice(i, i + 15).flatMap((e) => [`from:${e}`, `to:${e}`, `cc:${e}`]).join(" OR ");
+        (await listIds(access, `newer_than:30d (${who})`, 2)).forEach((id) => found.add(id));
+      }
+      ids = [...found].slice(0, INITIAL_CAP);
+    }
+  } catch { return { error: "failed" as const }; }
+
+  const rows = mapMessages(await fetchMetadata(access, ids), contacts).map((r) => ({ ...r, organization_id: conn.organization_id }));
+  let imported = 0;
+  if (rows.length) {
+    const { data } = await supabase.from("interactions").upsert(rows, { onConflict: "organization_id,contact_id,external_id", ignoreDuplicates: true }).select("id");
+    imported = data?.length ?? 0;
   }
+  await supabase.from("mail_connections").update({ history_id: cursor, last_synced_at: new Date().toISOString() }).eq("id", conn.id);
   return { imported, more };
 }
