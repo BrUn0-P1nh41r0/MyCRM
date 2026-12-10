@@ -92,13 +92,30 @@ export async function importContacts(_: unknown, f: FormData) {
   const { data: existing } = await supabase.from("contacts").select("id,email").not("email", "is", null);
   const byEmail = new Map((existing ?? []).map((c) => [c.email!.toLowerCase(), c.id]));
   let created = 0, updated = 0, skipped = 0;
+  const fresh: Record<string, unknown>[] = [];
   for (const r of rows) {
     if (!r.full_name) { skipped++; continue; }
     const email = r.email.toLowerCase() || null;
     const values = { full_name: r.full_name, email, phone: r.phone || null, job_title: r.job_title || null, source: r.source || null, company_id: byName.get(r.company.toLowerCase()) ?? null };
     const id = email ? byEmail.get(email) : undefined;
-    const { error } = id ? await supabase.from("contacts").update(values).eq("id", id) : await supabase.from("contacts").insert(values);
-    if (error) skipped++; else if (id) updated++; else { created++; if (email) byEmail.set(email, "new"); }
+    if (id === "new") { skipped++; continue; } // same email twice in the file
+    if (id) {
+      const { error } = await supabase.from("contacts").update(values).eq("id", id);
+      if (error) skipped++; else updated++;
+    } else {
+      if (email) byEmail.set(email, "new");
+      fresh.push(values);
+    }
+  }
+  // New rows go in chunks; if a chunk is refused, retry its rows one by one so one bad row costs only itself.
+  for (let i = 0; i < fresh.length; i += 200) {
+    const chunk = fresh.slice(i, i + 200);
+    const { error } = await supabase.from("contacts").insert(chunk);
+    if (!error) { created += chunk.length; continue; }
+    for (const v of chunk) {
+      const { error: e } = await supabase.from("contacts").insert(v);
+      if (e) skipped++; else created++;
+    }
   }
   revalidatePath("/contacts");
   return { created, updated, skipped };
