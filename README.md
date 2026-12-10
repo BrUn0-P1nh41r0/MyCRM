@@ -4,7 +4,7 @@ CRM for selling websites to businesses. Next.js (App Router, TypeScript, Tailwin
 
 - Languages: pt-PT (default) and English, switched with the `lang` cookie (`src/i18n`).
 - Tenant-ready: every business table carries `organization_id` and Row Level Security (`supabase/migrations`).
-- Features: contacts and companies (CSV import/export, GDPR export and delete), sales pipeline (kanban, one-off plus monthly value), tasks and calendar, quotes with `YYYY/NNN` numbering and PDF export, company details in `/settings`, mailbox integration (Gmail): send quotes and templated emails from your own mailbox, log them on the contact timeline, and sync mail to/from your contacts on demand, WhatsApp click-to-chat (opens WhatsApp with the contact's number and a template message, logs that a chat was started).
+- Features: contacts and companies (CSV import/export, GDPR export and delete), sales pipeline (kanban, one-off plus monthly value), tasks and calendar, quotes with `YYYY/NNN` numbering and PDF export, company details in `/settings`, mailbox integration (Gmail): send quotes and templated emails from your own mailbox, log them on the contact timeline, and sync mail to/from your contacts on demand, reports page (`/reports`: MRR/ARR, open and weighted pipeline, win rate over 90 days, average deal, sales cycle, quote acceptance, deals by stage, won value per month, loss reasons), WhatsApp click-to-chat (opens WhatsApp with the contact's number and a template message, logs that a chat was started).
 - Quotes are not invoices: invoicing needs AT-certified software and is out of scope.
 - Code map: `graphify-out/GRAPH_REPORT.md` is generated, not committed. A SessionStart hook (`.claude/settings.json`) rebuilds it with `graphify update .` (AST only; SQL files are not in the graph).
 - Backlog: ClickUp space "MyCRM".
@@ -41,3 +41,7 @@ The refresh token is encrypted with AES-256-GCM (key only in the env var) and th
 ## WhatsApp
 
 Click-to-chat only: the contact page opens `wa.me/<number>?text=...` (works with personal WhatsApp), using a WhatsApp message template picked on the contact page. Message templates are managed in `/settings` and belong to a channel (email or WhatsApp; WhatsApp ones have no subject). A bare 9-digit phone number is assumed Portuguese (+351). Nothing is sent or read automatically. The official Cloud API (send/receive inside the CRM) was researched and postponed: it needs a Meta Business account, per-message charges for business-started chats and a number set up for the API.
+
+## Reports
+
+`/reports` is computed live from deals, quotes and tasks (no caching). MRR is the sum of the monthly value of won, in-production and delivered deals; cancellations are not tracked yet, so MRR only goes down if you edit or reopen the deal. The won date is set when a deal first becomes won and kept through in production and delivered. Deals won before this change with no won date are left out of the time-based figures (win rate, cycle, per month).

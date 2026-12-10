@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cleanNif, isValidNif } from "@/lib/nif";
 import { parseContactsCsv } from "@/lib/csv";
-import { STAGES, type Stage } from "@/lib/pipeline";
+import { STAGES, WON_STAGES, type Stage } from "@/lib/pipeline";
 import { createClient } from "@/lib/supabase/server";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
@@ -126,11 +126,12 @@ export async function createDeal(f: FormData) {
 async function setStage(id: string, stage: Stage, reason: string | null) {
   if (!STAGES.includes(stage)) return { error: "invalid" as const };
   if (stage === "lost" && !reason?.trim()) return { error: "lostReasonRequired" as const };
-  const { error } = await (await createClient()).from("deals").update({
-    stage,
-    lost_reason: stage === "lost" ? reason!.trim() : null,
-    closed_at: stage === "won" || stage === "lost" ? new Date().toISOString() : null,
-  }).eq("id", id);
+  const supabase = await createClient();
+  const { data: cur } = await supabase.from("deals").select("stage,closed_at").eq("id", id).single();
+  // Won date survives won -> in production -> delivered, so reports can date a win; anything else stamps or clears it.
+  const wasWon = !!cur && WON_STAGES.includes(cur.stage as Stage);
+  const closed_at = stage === "lost" ? new Date().toISOString() : WON_STAGES.includes(stage) ? (wasWon && cur.closed_at) || new Date().toISOString() : null;
+  const { error } = await supabase.from("deals").update({ stage, lost_reason: stage === "lost" ? reason!.trim() : null, closed_at }).eq("id", id);
   if (error) return { error: "invalid" as const };
   revalidatePath("/pipeline");
   revalidatePath(`/deals/${id}`);
