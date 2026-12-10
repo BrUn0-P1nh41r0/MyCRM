@@ -248,6 +248,50 @@ begin
 end"""
 
 
+SCENARIOS["restore: owner only, empty organization only, numbers kept"] = """
+declare y text := to_char(current_date, 'YYYY'); bk jsonb := '{}'; t text; r jsonb; res jsonb; k uuid; q1 uuid; s text;
+begin
+  <<AS_A>>
+  insert into public.contacts (full_name, email) values ('Ana', 'ana@a.pt') returning id into k;
+  insert into public.interactions (contact_id, body) values (k, 'note');
+  insert into public.quotes (contact_id) values (k) returning id into q1;
+  insert into public.quote_items (quote_id, description, unit_price) values (q1, 'Site', 100);
+  insert into public.quotes default values;
+  update public.quotes set status = 'sent', sent_at = now() where id = q1;
+  update public.organizations set nif = '123456789';
+  foreach t in array array['organizations', """ + TABLES + """] loop
+    execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x', t) into r;
+    bk := bk || jsonb_build_object(t, r);
+  end loop;
+  assert pg_temp.affected(format('select public.restore_backup(%L::jsonb)', bk)) = -1, 'restore ran over existing data';
+  -- empty A's organization (as if the data were lost) so that staff are refused for being staff, not for the data
+  update public.quotes set status = 'draft';
+  delete from public.quotes; delete from public.interactions; delete from public.contacts;
+  reset role;
+  <<AS_M>>
+  assert pg_temp.affected(format('select public.restore_backup(%L::jsonb)', bk)) = -1, 'staff can restore';
+  reset role;
+  set local role anon;
+  assert pg_temp.affected(format('select public.restore_backup(%L::jsonb)', bk)) = -1, 'signed-out visitors can restore';
+  reset role;
+  <<AS_B>>
+  assert pg_temp.affected('select public.restore_backup(''{"contacts": 5}''::jsonb)') = -1, 'a malformed file was accepted';
+  res := public.restore_backup(bk);
+  assert (res ->> 'contacts')::int = 1 and (res ->> 'quotes')::int = 2 and (res ->> 'quote_items')::int = 1, 'counts ' || res::text;
+  assert (select count(*) from public.quotes where number = y || '/001' and status = 'sent' and id = q1) = 1, 'quote number or status not kept';
+  assert (select count(*) from public.quote_items where quote_id = q1) = 1, 'sent quote lost its line';
+  assert (select created_by from public.interactions limit 1) is null, 'created_by kept';
+  assert (select nif from public.organizations) = '123456789', 'company details not restored';
+  insert into public.quotes default values returning number into s;
+  assert s = y || '/003', 'numbering did not continue: ' || s;
+  assert pg_temp.affected(format('update public.quotes set notes = ''x'' where id = %L', q1)) = -1, 'restored sent quote is not frozen';
+  assert pg_temp.affected('select public.restore_backup(''{}''::jsonb)') = -1, 'restore ran over existing data (no clash to hide it)';
+  reset role;
+  assert (select count(*) from pg_trigger where tgname in ('quotes_assign_number', 'quote_items_guard_sent') and tgenabled = 'O') = 2, 'triggers left off';
+  raise exception 'SCENARIO_OK';
+end"""
+
+
 def main():
     org_a, org_b = setup()
     failed = 0

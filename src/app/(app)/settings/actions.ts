@@ -17,3 +17,13 @@ export async function saveSettings(f: FormData) {
   }).eq("id", org?.id ?? "").select("id"); // row-level security refuses silently (0 rows), so check the count
   redirect(`/settings?${error || !saved?.length ? "error=1" : "saved=1"}`);
 }
+
+// Loads a downloaded backup into an organization that has no data yet; the database function does the checks (owner only, empty only).
+export async function restoreBackup(f: FormData) {
+  const file = f.get("file");
+  let tables: unknown;
+  try { tables = file instanceof File && file.size ? JSON.parse(await file.text()).tables : null; } catch { tables = null; }
+  if (!tables || typeof tables !== "object") redirect("/settings?restore=bad");
+  const { error } = await (await createClient()).rpc("restore_backup", { data: tables as never });
+  redirect(`/settings?restore=${!error ? "ok" : error.message.includes("not_empty") ? "notEmpty" : error.message.includes("not_owner") ? "forbidden" : error.message.includes("bad_file") ? "bad" : "error"}`);
+}
