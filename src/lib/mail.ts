@@ -1,6 +1,7 @@
 import { decrypt } from "@/lib/crypto";
 import { fetchMetadata, getProfile, historySince, listIds, mapMessages, NotFound, refreshAccess } from "@/lib/gmail";
 import { createClient } from "@/lib/supabase/server";
+import { allRows } from "@/lib/paged";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
 
@@ -24,8 +25,8 @@ export async function syncMailbox(supabase: Db) {
   if (!conn) return { error: "notConnected" as const };
   let access: string;
   try { access = await accessFor(conn); } catch { return { error: "reconnect" as const }; }
-  const { data: cs } = await supabase.from("contacts").select("id,email").not("email", "is", null);
-  const contacts = new Map((cs ?? []).map((c) => [c.email!.toLowerCase(), c.id]));
+  const cs = await allRows((a, b) => supabase.from("contacts").select("id,email").not("email", "is", null).order("id").range(a, b));
+  const contacts = new Map(cs.map((c) => [c.email!.toLowerCase(), c.id]));
 
   let ids: string[] = [], cursor: string | null = conn.history_id, more = false;
   try {
