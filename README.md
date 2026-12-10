@@ -6,7 +6,7 @@ CRM for selling websites to businesses. Next.js (App Router, TypeScript, Tailwin
 - Tenant-ready: every business table carries `organization_id` and Row Level Security (`supabase/migrations`).
 - Features: contacts and companies (CSV import/export, GDPR export and delete), sales pipeline (kanban, one-off plus monthly value), tasks and calendar, quotes with `YYYY/NNN` numbering and PDF export, company details in `/settings`.
 - Quotes are not invoices: invoicing needs AT-certified software and is out of scope.
-- Code map: `graphify-out/GRAPH_REPORT.md`, refreshed with `graphify update .` before each commit (SQL files are not in the graph).
+- Code map: `graphify-out/GRAPH_REPORT.md` is generated, not committed. A SessionStart hook (`.claude/settings.json`) rebuilds it with `graphify update .` (AST only; SQL files are not in the graph).
 - Backlog: ClickUp space "MyCRM".
 
 ## Setup
