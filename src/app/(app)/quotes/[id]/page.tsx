@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getT } from "@/i18n";
 import { eur, lineNet, quoteTotals } from "@/lib/quote";
 import { getConnection } from "@/lib/mail";
+import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { sendQuoteEmail } from "../../mail-actions";
 import { addItem, deleteItem, deleteQuote, setQuoteStatus, updateQuote } from "../actions";
@@ -15,7 +16,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const supabase = await createClient();
   const { data: q } = await supabase.from("quotes").select("*, contacts(email)").eq("id", id).maybeSingle();
   if (!q) notFound();
-  const conn = await getConnection(supabase);
+  const [conn, mayDelete] = await Promise.all([getConnection(supabase), canDelete(supabase)]);
   const [{ data: items }, { data: contacts }, { data: companies }, { data: org }] = await Promise.all([
     supabase.from("quote_items").select("*").eq("quote_id", id).order("position"),
     supabase.from("contacts").select("id,full_name").order("full_name"),
@@ -95,7 +96,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <button className={btn}>{t.addLine}</button>
         </form>}
       </section>
-      {!locked && <form action={deleteQuote.bind(null, id)}><button className="rounded border border-red-600 px-3 py-2 text-red-600">{t.delete}</button></form>}
+      {!locked && mayDelete && <form action={deleteQuote.bind(null, id)}><button className="rounded border border-red-600 px-3 py-2 text-red-600">{t.delete}</button></form>}
     </div>
   );
 }

@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getT } from "@/i18n";
+import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { deleteCompany } from "../../actions";
 
 export default async function CompanyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const t = await getT();
-  const { data: c } = await (await createClient()).from("companies").select("*, contacts(id,full_name,email)").eq("id", id).maybeSingle();
+  const supabase = await createClient();
+  const mayDelete = await canDelete(supabase);
+  const { data: c } = await supabase.from("companies").select("*, contacts(id,full_name,email)").eq("id", id).maybeSingle();
   if (!c) notFound();
   return (
     <div className="flex flex-col gap-4">
@@ -19,7 +22,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
           <li key={k.id} className="py-2"><Link href={`/contacts/${k.id}`}>{k.full_name}</Link> <span className="text-sm text-zinc-500">{k.email}</span></li>
         )) : <li className="py-2 text-zinc-500">{t.noResults}</li>}
       </ul>
-      <form action={deleteCompany.bind(null, id)}><button className="rounded border border-red-600 px-3 py-2 text-red-600">{t.delete}</button></form>
+      {mayDelete && <form action={deleteCompany.bind(null, id)}><button className="rounded border border-red-600 px-3 py-2 text-red-600">{t.delete}</button></form>}
     </div>
   );
 }

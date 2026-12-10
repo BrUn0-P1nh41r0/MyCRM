@@ -1,5 +1,6 @@
 import { getT } from "@/i18n";
 import { STAGES } from "@/lib/pipeline";
+import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { createAutomation, deleteAutomation } from "./actions";
 
@@ -8,7 +9,9 @@ const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dar
 export default async function Automations() {
   const t = await getT();
   const tr = t as unknown as Record<string, string>;
-  const { data } = await (await createClient()).from("automations").select("id,trigger,stage,days,title").order("created_at");
+  const supabase = await createClient();
+  const mayDelete = await canDelete(supabase);
+  const { data } = await supabase.from("automations").select("id,trigger,stage,days,title").order("created_at");
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{t.automations}</h1>
@@ -27,7 +30,7 @@ export default async function Automations() {
         {data?.map((a) => (
           <li key={a.id} className="flex items-center justify-between gap-4 py-2">
             <span>{a.trigger === "enter" ? t.trigEnter : t.trigStale}: <b>{tr[a.stage]}</b> · {a.days} {t.days} → {a.title}</span>
-            <form action={deleteAutomation.bind(null, a.id)}><button className="text-red-600">{t.delete}</button></form>
+            {mayDelete && <form action={deleteAutomation.bind(null, a.id)}><button className="text-red-600">{t.delete}</button></form>}
           </li>
         ))}
       </ul>

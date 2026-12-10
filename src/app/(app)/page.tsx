@@ -1,6 +1,7 @@
 import { locales, getLocale, getT } from "@/i18n";
 import { todayLisbon } from "@/lib/calendar";
 import { runStale } from "@/lib/automations-run";
+import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { TaskRow, type TaskItem } from "./tasks/task-row";
 import { setLocale, signOut } from "../actions";
@@ -9,6 +10,7 @@ export default async function Home() {
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
   const { data } = await supabase.auth.getClaims();
   await runStale(supabase).catch(() => {});
+  const mayDelete = await canDelete(supabase);
   const today = todayLisbon();
   const { data: due } = await supabase
     .from("tasks").select("id,title,kind,due_date,due_time,contacts(id,full_name),deals(id,title)")
@@ -26,7 +28,7 @@ export default async function Home() {
         <h2 className="font-semibold">{t.dueToday}</h2>
         {reminders.length ? (
           <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-            {reminders.map((k) => <TaskRow key={k.id} task={k} t={t as unknown as Record<string, string>} overdue={k.due_date < today} />)}
+            {reminders.map((k) => <TaskRow key={k.id} task={k} t={t as unknown as Record<string, string>} overdue={k.due_date < today} mayDelete={mayDelete} />)}
           </ul>
         ) : <p className="text-zinc-500">{t.nothingDue}</p>}
       </section>

@@ -1,5 +1,6 @@
 import { getT } from "@/i18n";
 import { getConnection } from "@/lib/mail";
+import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { adminClient, adminConfigured } from "@/lib/supabase/admin";
 import { createTemplate, deleteTemplate, disconnectMail, syncNow } from "../mail-actions";
@@ -19,6 +20,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const tr = t as unknown as Record<string, string>;
   const { data: { user } } = await supabase.auth.getUser();
   const { data: members } = await supabase.from("memberships").select("user_id,role").order("created_at");
+  const mayDelete = await canDelete(supabase);
   const isOwner = !!members?.some((m) => m.user_id === user?.id && m.role === "owner");
   const team = isOwner && adminConfigured()
     ? await Promise.all((members ?? []).map(async (m) => ({ ...m, email: (await adminClient().auth.admin.getUserById(m.user_id)).data.user?.email ?? m.user_id })))
@@ -61,7 +63,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <p className="text-sm text-zinc-500">{t.templateHint}</p>
       <ul>{templates?.map((x) => (
         <li key={x.id} className="flex justify-between border-b border-zinc-200 py-1 dark:border-zinc-800"><span>{x.name} <span className="text-xs text-zinc-500">· {x.channel === "whatsapp" ? t.whatsapp : t.email}</span></span>
-          <form action={deleteTemplate.bind(null, x.id)}><button aria-label={tr.delete} className="text-red-600">×</button></form></li>
+          {mayDelete && <form action={deleteTemplate.bind(null, x.id)}><button aria-label={tr.delete} className="text-red-600">×</button></form>}</li>
       ))}</ul>
       <form action={createTemplate} className="grid grid-cols-1 gap-2">
         <input name="name" required placeholder={t.templateName} aria-label={t.templateName} className={input} />
@@ -70,6 +72,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <textarea name="body" required rows={4} placeholder={t.message} aria-label={t.message} className={input} />
         <button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.newTemplate}</button>
       </form>
+
+      {mayDelete && <>
+        <h2 className="mt-6 text-xl font-semibold">{t.backup}</h2>
+        <p className="text-sm text-zinc-500">{t.backupHint}</p>
+        <a href="/settings/backup" className="w-fit rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.downloadBackup}</a>
+      </>}
 
       <h2 className="mt-6 text-xl font-semibold">{t.team}</h2>
       {staffMsg && <p className={`text-sm ${["created", "removed", "pwchanged"].includes(staff!) ? "text-green-700" : "text-red-600"}`}>{staffMsg}</p>}
