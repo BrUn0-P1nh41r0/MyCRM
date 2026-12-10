@@ -118,8 +118,10 @@ const dealFields = (f: FormData) => ({
 });
 
 export async function createDeal(f: FormData) {
-  const { data, error } = await (await createClient()).from("deals").insert(dealFields(f)).select("id").single();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("deals").insert(dealFields(f)).select("id").single();
   if (error) redirect("/pipeline?error=1");
+  await runEnter(supabase, data.id).catch(() => {}); // a new deal "enters" its first stage
   redirect(`/deals/${data.id}`);
 }
 
