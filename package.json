@@ -14,6 +14,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "next": "16.5.1",
     "papaparse": "^5.7.1",
+    "pdfkit": "^0.21.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -21,6 +22,7 @@
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/papaparse": "^5.5.2",
+    "@types/pdfkit": "^0.17.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

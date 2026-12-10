@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getT } from "@/i18n";
 import { STAGES } from "@/lib/pipeline";
 import { createClient } from "@/lib/supabase/server";
+import { createQuote } from "../../quotes/actions";
 import { deleteDeal, updateDeal } from "../../actions";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
@@ -16,6 +18,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
     supabase.from("contacts").select("id,full_name").order("full_name"),
     supabase.from("companies").select("id,name").order("name"),
   ]);
+  const { data: quotes } = await supabase.from("quotes").select("id,number,status").eq("deal_id", id).order("created_at");
   const tr = t as unknown as Record<string, string>;
   return (
     <div className="flex flex-col gap-6">
@@ -32,6 +35,11 @@ export default async function DealPage({ params, searchParams }: { params: Promi
         <input name="lost_reason" defaultValue={d.lost_reason ?? ""} placeholder={t.lostReason} className={`${input} col-span-2`} />
         <button className="col-span-2 rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.save}</button>
       </form>
+      <section className="flex flex-col gap-2">
+        <h2 className="font-semibold">{t.quoteFromDeal}</h2>
+        <ul>{quotes?.map((q) => <li key={q.id}><Link href={`/quotes/${q.id}`} className="underline">{q.number}</Link> <span className="text-sm text-zinc-500">{tr[q.status]}</span></li>)}</ul>
+        <form action={createQuote}><input type="hidden" name="deal_id" value={id} /><button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.createQuote}</button></form>
+      </section>
       <form action={deleteDeal.bind(null, id)}><button className="rounded border border-red-600 px-3 py-2 text-red-600">{t.delete}</button></form>
     </div>
   );
