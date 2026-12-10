@@ -1,13 +1,15 @@
 import { getT } from "@/i18n";
 import { getConnection } from "@/lib/mail";
 import { createClient } from "@/lib/supabase/server";
+import { adminClient, adminConfigured } from "@/lib/supabase/admin";
 import { createTemplate, deleteTemplate, disconnectMail, syncNow } from "../mail-actions";
 import { saveSettings } from "./actions";
+import { changePassword, createStaff, removeStaff } from "./staff-actions";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; mail?: string; synced?: string; more?: string }> }) {
-  const [{ error, saved, mail, synced, more }, t] = await Promise.all([searchParams, getT()]);
+export default async function Settings({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; mail?: string; synced?: string; more?: string; staff?: string }> }) {
+  const [{ error, saved, mail, synced, more, staff }, t] = await Promise.all([searchParams, getT()]);
   const supabase = await createClient();
   const [{ data: o }, conn, { data: templates }] = await Promise.all([
     supabase.from("organizations").select("*").limit(1).single(),
@@ -15,6 +17,13 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     supabase.from("email_templates").select("id,name,channel").order("name"),
   ]);
   const tr = t as unknown as Record<string, string>;
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: members } = await supabase.from("memberships").select("user_id,role").order("created_at");
+  const isOwner = !!members?.some((m) => m.user_id === user?.id && m.role === "owner");
+  const team = isOwner && adminConfigured()
+    ? await Promise.all((members ?? []).map(async (m) => ({ ...m, email: (await adminClient().auth.admin.getUserById(m.user_id)).data.user?.email ?? m.user_id })))
+    : [];
+  const staffMsg = staff ? tr[`staff_${staff}`] : null;
   const mailMsg = mail === "connected" ? t.mailConnected : mail === "disconnected" ? t.mailDisconnected : mail === "reconnect" ? t.mailReconnect : mail === "notConnected" ? t.mailNotConnected : mail ? t.mailError : null;
   return (
     <div className="flex flex-col gap-4">
@@ -22,7 +31,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       {error === "nif" && <p className="text-sm text-red-600">{t.invalidNif}</p>}
       {error === "1" && <p className="text-sm text-red-600">{t.quoteNotOk}</p>}
       {saved && <p className="text-sm text-green-700">{t.saved}</p>}
-      <form action={saveSettings} className="grid grid-cols-2 gap-2">
+      {isOwner && <form action={saveSettings} className="grid grid-cols-2 gap-2">
         <input name="name" required defaultValue={o?.name ?? ""} placeholder={t.name} aria-label={t.name} className={input} />
         <input name="legal_name" defaultValue={o?.legal_name ?? ""} placeholder={t.legalName} aria-label={t.legalName} className={input} />
         <input name="nif" defaultValue={o?.nif ?? ""} placeholder={t.nif} aria-label={t.nif} className={input} />
@@ -32,7 +41,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <input name="phone" defaultValue={o?.phone ?? ""} placeholder={t.phone} aria-label={t.phone} className={input} />
         <input name="website" defaultValue={o?.website ?? ""} placeholder={t.website} aria-label={t.website} className={`${input} col-span-2`} />
         <button className="col-span-2 rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.save}</button>
-      </form>
+      </form>}
 
       <h2 className="mt-6 text-xl font-semibold">{t.mailbox}</h2>
       {mailMsg && <p className={`text-sm ${mail === "connected" || mail === "disconnected" ? "text-green-700" : "text-red-600"}`}>{mailMsg}</p>}
@@ -60,6 +69,27 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <input name="subject" placeholder={`${t.subject} (${t.email})`} aria-label={t.subject} className={input} />
         <textarea name="body" required rows={4} placeholder={t.message} aria-label={t.message} className={input} />
         <button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.newTemplate}</button>
+      </form>
+
+      <h2 className="mt-6 text-xl font-semibold">{t.team}</h2>
+      {staffMsg && <p className={`text-sm ${["created", "removed", "pwchanged"].includes(staff!) ? "text-green-700" : "text-red-600"}`}>{staffMsg}</p>}
+      {isOwner && (adminConfigured() ? (
+        <>
+          <ul>{team.map((m) => (
+            <li key={m.user_id} className="flex justify-between border-b border-zinc-200 py-1 dark:border-zinc-800"><span>{m.email} <span className="text-xs text-zinc-500">· {m.role === "owner" ? t.owner : t.staffRole}</span></span>
+              {m.role !== "owner" && <form action={removeStaff.bind(null, m.user_id)}><button className="text-red-600">{t.delete}</button></form>}</li>
+          ))}</ul>
+          <form action={createStaff} className="grid grid-cols-2 gap-2">
+            <input name="email" type="email" required placeholder={t.email} aria-label={t.email} className={input} />
+            <input name="password" type="text" required minLength={8} placeholder={t.tempPassword} aria-label={t.tempPassword} autoComplete="off" className={input} />
+            <button className="col-span-2 rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.createStaff}</button>
+          </form>
+          <p className="text-sm text-zinc-500">{t.staffHint}</p>
+        </>
+      ) : <p className="text-sm text-zinc-500">{t.staffNotConfigured}</p>)}
+      <form action={changePassword} className="grid grid-cols-2 gap-2">
+        <input name="password" type="password" required minLength={8} placeholder={t.newPassword} aria-label={t.newPassword} autoComplete="new-password" className={input} />
+        <button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.changePassword}</button>
       </form>
     </div>
   );

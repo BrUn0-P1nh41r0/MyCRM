@@ -4,7 +4,7 @@ CRM for selling websites to businesses. Next.js (App Router, TypeScript, Tailwin
 
 - Languages: pt-PT (default) and English, switched with the `lang` cookie (`src/i18n`).
 - Tenant-ready: every business table carries `organization_id` and Row Level Security (`supabase/migrations`).
-- Features: contacts and companies (CSV import/export, GDPR export and delete), sales pipeline (kanban, one-off plus monthly value), tasks and calendar, quotes with `YYYY/NNN` numbering and PDF export, company details in `/settings`, mailbox integration (Gmail): send quotes and templated emails from your own mailbox, log them on the contact timeline, and sync mail to/from your contacts on demand, automations (`/automations`: create a follow-up task when a deal enters a stage, or when it sits in a stage for N days), reports page (`/reports`: MRR/ARR, open and weighted pipeline, win rate over 90 days, average deal, sales cycle, quote acceptance, deals by stage, won value per month, loss reasons), WhatsApp click-to-chat (opens WhatsApp with the contact's number and a template message, logs that a chat was started).
+- Features: contacts and companies (CSV import/export, GDPR export and delete), sales pipeline (kanban, one-off plus monthly value), tasks and calendar, quotes with `YYYY/NNN` numbering and PDF export, company details in `/settings`, mailbox integration (Gmail): send quotes and templated emails from your own mailbox, log them on the contact timeline, and sync mail to/from your contacts on demand, staff accounts (the owner creates them in `/settings`), automations (`/automations`: create a follow-up task when a deal enters a stage, or when it sits in a stage for N days), reports page (`/reports`: MRR/ARR, open and weighted pipeline, win rate over 90 days, average deal, sales cycle, quote acceptance, deals by stage, won value per month, loss reasons), WhatsApp click-to-chat (opens WhatsApp with the contact's number and a template message, logs that a chat was started).
 - Quotes are not invoices: invoicing needs AT-certified software and is out of scope.
 - Code map: `graphify-out/GRAPH_REPORT.md` is generated, not committed. A SessionStart hook (`.claude/settings.json`) rebuilds it with `graphify update .` (AST only; SQL files are not in the graph).
 - Backlog: ClickUp space "MyCRM".
@@ -19,7 +19,7 @@ npm run dev
 
 Apply `supabase/migrations/*.sql` to the Supabase project in order.
 
-Migrations so far: `0001` foundation, `0002` contacts and companies, `0003` deals, `0004` tasks, `0005` quotes, `0006` email (mailbox connection, templates, email fields on interactions), `0007` Gmail provider, `0008` template channel, `0009` automations.
+Migrations so far: `0001` foundation, `0002` contacts and companies, `0003` deals, `0004` tasks, `0005` quotes, `0006` email (mailbox connection, templates, email fields on interactions), `0007` Gmail provider, `0008` template channel, `0009` automations, `0010` staff.
 
 ## Checks
 
@@ -49,3 +49,7 @@ Click-to-chat only: the contact page opens `wa.me/<number>?text=...` (works with
 ## Automations
 
 Rules are managed in `/automations`; the only action is creating a task, which shows on the home page and in the tasks list. "Enters a stage" runs when a deal changes stage (task due in N days). "Stays in a stage" is checked whenever the home or tasks page opens, not in the background (Vercel Hobby cron is daily and needs a service key), so tasks appear the next time you open the app. Each rule creates at most one task per deal per stay in a stage. A new deal counts as entering its first stage (deals added by CSV or SQL do not). Rules apply to your whole organization.
+
+## Staff accounts
+
+The owner creates staff in `/settings` → Team (email plus a temporary password). Staff join the owner's organization as `member`: they see all CRM data, but cannot manage the team or edit company details, and everyone can change their own password there. Each user connects their own Gmail. Creating users needs the Supabase secret (service-role) key in the server environment as `SUPABASE_SERVICE_ROLE_KEY` (Vercel → Settings → Environment Variables, never in the code); without it the Team section only shows a hint. Removing a staff member deletes their account (their tasks, contacts and deals stay). Turning off public signups in Supabase does not affect this, because accounts are created by the server, not by the public signup form.
