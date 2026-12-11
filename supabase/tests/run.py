@@ -323,6 +323,21 @@ begin
 end"""
 
 
+SCENARIOS["NIF: unique per organization, except the generic consumer NIF"] = """
+begin
+  <<AS_A>>
+  insert into public.companies (name, nif) values ('A1', '501964843');
+  assert pg_temp.affected('insert into public.companies (name, nif) values (''A2'', ''501964843'')') = -1, 'a repeated NIF was accepted';
+  assert pg_temp.affected('insert into public.companies (name, nif) values (''G1'', ''999999990'')') = 1, 'generic NIF refused';
+  assert pg_temp.affected('insert into public.companies (name, nif) values (''G2'', ''999999990'')') = 1, 'generic NIF can be used only once';
+  reset role;
+  <<AS_B>>
+  assert pg_temp.affected('insert into public.companies (name, nif) values (''B1'', ''501964843'')') = 1, 'another organization cannot reuse a NIF';
+  reset role;
+  raise exception 'SCENARIO_OK';
+end"""
+
+
 def main():
     org_a, org_b = setup()
     failed = 0
