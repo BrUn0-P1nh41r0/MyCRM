@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getT } from "@/i18n";
 import { allRows } from "@/lib/paged";
 import { createClient } from "@/lib/supabase/server";
+import { AutoRefresh } from "../auto-refresh";
 import { createProject } from "./actions";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
@@ -19,6 +20,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const count = (pid: string, open: boolean) => tasks.filter((k) => k.project_id === pid && (k.status !== "done") === open).length;
   return (
     <div className="flex flex-col gap-6">
+      <AutoRefresh />
       <h1 className="text-2xl font-semibold">{t.projects}</h1>
       {error && <p role="alert" className="text-red-600">{t.projectError}</p>}
       <form action={createProject} className="grid grid-cols-2 gap-2">
