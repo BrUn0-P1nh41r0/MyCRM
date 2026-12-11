@@ -9,6 +9,7 @@ import { ToField } from "./to-field";
 import { sendQuoteEmail } from "../../mail-actions";
 import { addItem, deleteItem, deleteQuote, setQuoteStatus, updateQuote } from "../actions";
 import { allRows } from "@/lib/paged";
+import { CompanyContact } from "../../company-contact";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 const btn = "rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700";
@@ -21,7 +22,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const [conn, mayDelete] = await Promise.all([getConnection(supabase), canDelete(supabase)]);
   const [{ data: items }, contacts, companies, { data: org }] = await Promise.all([
     supabase.from("quote_items").select("*").eq("quote_id", id).order("position"),
-    allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
+    allRows((a, b) => supabase.from("contacts").select("id,full_name,company_id").order("full_name").order("id").range(a, b)),
     allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b)),
     supabase.from("organizations").select("legal_name,nif,address").eq("id", q.organization_id).single(),
   ]);
@@ -75,8 +76,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         </form>
       ) : <p className="text-sm text-zinc-500">{t.mailNotConnected} <Link href="/settings" className="underline">{t.settings}</Link></p>}
       {!locked && <form action={updateQuote.bind(null, id)} className="grid grid-cols-2 gap-2">
-        <select name="company_id" required defaultValue={q.company_id ?? ""} aria-label={t.company} className={input}><option value="">{t.company}</option>{companies?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-        <select name="contact_id" defaultValue={q.contact_id ?? deal?.contact_id ?? ""} className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>
+        <CompanyContact companies={companies} contacts={contacts} requiredCompany company={q.company_id ?? ""} contact={q.contact_id ?? deal?.contact_id ?? ""} labels={{ company: t.company, contact: t.contact, none: t.none }} className={input} />
         <input name="issue_date" type="date" required defaultValue={q.issue_date} aria-label={t.issueDate} className={input} />
         <input name="valid_until" type="date" defaultValue={q.valid_until ?? ""} aria-label={t.validUntil} className={input} />
         <select name="language" defaultValue={q.language} aria-label={t.language} className={`${input} col-span-2`}><option value="pt-PT">Português</option><option value="en">English</option></select>

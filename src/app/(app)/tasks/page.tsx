@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createTask } from "../actions";
 import { TaskRow, type TaskItem } from "./task-row";
 import { allRows } from "@/lib/paged";
+import { ContactDeal } from "../company-contact";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 const KINDS = ["task", "call", "meeting", "email"] as const;
@@ -19,7 +20,7 @@ export default async function Tasks() {
   const [data, contacts, deals] = await Promise.all([
     allRows((a, b) => supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,contacts(id,full_name),deals(id,title)").order("due_date").order("due_time", { nullsFirst: true }).order("id").range(a, b)),
     allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
-    allRows((a, b) => supabase.from("deals").select("id,title").order("title").order("id").range(a, b)),
+    allRows((a, b) => supabase.from("deals").select("id,title,contact_id").order("title").order("id").range(a, b)),
   ]);
   const items: TaskItem[] = data.map((k) => ({
     id: k.id, title: k.title, kind: k.kind, due_date: k.due_date, due_time: k.due_time, done: !!k.done_at,
@@ -45,8 +46,7 @@ export default async function Tasks() {
           <input name="due_date" type="date" required defaultValue={today} aria-label={t.dueDate} className={`${input} flex-1`} />
           <input name="due_time" type="time" aria-label={t.dueTime} className={input} />
         </div>
-        <select name="contact_id" className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>
-        <select name="deal_id" className={input}><option value="">{t.deal}: {t.none}</option>{deals?.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}</select>
+        <ContactDeal contacts={contacts} deals={deals} labels={{ contact: t.contact, deal: t.deal, none: t.none }} className={input} />
         <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</button>
       </form>
       {groups.filter((g) => g.rows.length).map((g) => (
