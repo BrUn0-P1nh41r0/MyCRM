@@ -84,14 +84,14 @@ def sql_as(user):
 HELPERS = """create function pg_temp.affected(stmt text) returns int language plpgsql as $f$
 declare n int; begin execute stmt; get diagnostics n = row_count; return n; exception when others then return -1; end $f$;
 """
-TABLES = "'companies','contacts','tags','contact_tags','interactions','deals','tasks','quotes','quote_items','email_templates','automations'"
+TABLES = "'companies','contacts','tags','contact_tags','interactions','deals','tasks','projects','project_tasks','quotes','quote_items','email_templates','automations'"
 
 # One entry per scenario. <<AS_A>>, <<AS_B>>, <<AS_M>> switch user; <<ORG_A>>, <<ORG_B>> are organization ids.
 # A and B own separate organizations, M is a member (staff) of A's. The block ends in `raise exception 'SCENARIO_OK'` (rolls back).
 SCENARIOS = {}
 
 SCENARIOS["another organization sees, changes and deletes nothing"] = """
-declare t text; n int; k uuid; c uuid; d uuid; qt uuid; tg uuid;
+declare t text; n int; k uuid; c uuid; d uuid; qt uuid; tg uuid; pr uuid;
 begin
   <<AS_A>>
   insert into public.companies (name) values ('Co A') returning id into c;
@@ -101,6 +101,8 @@ begin
   insert into public.interactions (contact_id, body) values (k, 'note');
   insert into public.deals (title) values ('Deal A') returning id into d;
   insert into public.tasks (title, due_date) values ('Task A', '2030-01-01');
+  insert into public.projects (name) values ('Project A') returning id into pr;
+  insert into public.project_tasks (project_id, title) values (pr, 'PT A');
   insert into public.quotes (deal_id, contact_id) values (d, k) returning id into qt;
   insert into public.quote_items (quote_id, description) values (qt, 'Line');
   insert into public.email_templates (name, body, subject) values ('T', 'b', 's');
@@ -116,6 +118,7 @@ begin
   assert pg_temp.affected(format('insert into public.tasks (organization_id, title, due_date) values (%L, ''x'', ''2030-01-01'')', '<<ORG_A>>')) = -1, 'B can write into A''s organization';
   assert pg_temp.affected(format('insert into public.tasks (title, due_date, contact_id) values (''x'', ''2030-01-01'', %L)', k)) = -1, 'B can link A''s contact';
   assert pg_temp.affected(format('insert into public.quotes (deal_id) values (%L)', d)) = -1, 'B can link A''s deal';
+  assert pg_temp.affected(format('insert into public.project_tasks (project_id, title) values (%L, ''x'')', pr)) = -1, 'B can add a task to A''s project';
   assert (select count(*) from public.organizations) = 1, 'B sees another organization';
   reset role;
   set local role anon;
@@ -249,11 +252,13 @@ end"""
 
 
 SCENARIOS["restore: owner only, empty organization only, numbers kept"] = """
-declare y text := to_char(current_date, 'YYYY'); bk jsonb := '{}'; t text; r jsonb; res jsonb; k uuid; q1 uuid; s text;
+declare y text := to_char(current_date, 'YYYY'); bk jsonb := '{}'; t text; r jsonb; res jsonb; k uuid; q1 uuid; s text; pr uuid;
 begin
   <<AS_A>>
   insert into public.contacts (full_name, email) values ('Ana', 'ana@a.pt') returning id into k;
   insert into public.interactions (contact_id, body) values (k, 'note');
+  insert into public.projects (name) values ('Site') returning id into pr;
+  insert into public.project_tasks (project_id, title, assignee_id) values (pr, 'Build', '<<M>>');
   insert into public.quotes (contact_id) values (k) returning id into q1;
   insert into public.quote_items (quote_id, description, unit_price) values (q1, 'Site', 100);
   insert into public.quotes default values;
@@ -266,7 +271,7 @@ begin
   assert pg_temp.affected(format('select public.restore_backup(%L::jsonb)', bk)) = -1, 'restore ran over existing data';
   -- empty A's organization (as if the data were lost) so that staff are refused for being staff, not for the data
   update public.quotes set status = 'draft';
-  delete from public.quotes; delete from public.interactions; delete from public.contacts;
+  delete from public.quotes; delete from public.interactions; delete from public.contacts; delete from public.projects;
   reset role;
   <<AS_M>>
   assert pg_temp.affected(format('select public.restore_backup(%L::jsonb)', bk)) = -1, 'staff can restore';
@@ -281,6 +286,8 @@ begin
   assert (select count(*) from public.quotes where number = y || '/001' and status = 'sent' and id = q1) = 1, 'quote number or status not kept';
   assert (select count(*) from public.quote_items where quote_id = q1) = 1, 'sent quote lost its line';
   assert (select created_by from public.interactions limit 1) is null, 'created_by kept';
+  assert (res ->> 'projects')::int = 1 and (res ->> 'project_tasks')::int = 1, 'projects not restored ' || res::text;
+  assert (select assignee_id from public.project_tasks limit 1) is null, 'assignee kept';
   assert (select nif from public.organizations) = '123456789', 'company details not restored';
   insert into public.quotes default values returning number into s;
   assert s = y || '/003', 'numbering did not continue: ' || s;
@@ -337,6 +344,32 @@ begin
   raise exception 'SCENARIO_OK';
 end"""
 
+
+SCENARIOS["projects: staff edit, owner deletes, assignee must be a teammate"] = """
+declare pr uuid; pt uuid; c uuid;
+begin
+  <<AS_A>>
+  insert into public.companies (name) values ('Co') returning id into c;
+  insert into public.projects (name, company_id) values ('Site', c) returning id into pr;
+  insert into public.project_tasks (project_id, title, assignee_id) values (pr, 'Design', '<<M>>') returning id into pt;
+  assert pg_temp.affected(format('insert into public.project_tasks (project_id, title, assignee_id) values (%L, ''x'', %L)', pr, '<<B>>')) = -1, 'assigned to someone outside the organization';
+  assert pg_temp.affected(format('update public.project_tasks set status = ''bogus'' where id = %L', pt)) = -1, 'bad status accepted';
+  reset role;
+  <<AS_M>>
+  assert (select count(*) from public.project_tasks) = 1, 'staff cannot read project tasks';
+  assert pg_temp.affected(format('update public.project_tasks set status = ''in_review'' where id = %L', pt)) = 1, 'staff cannot move a task';
+  assert pg_temp.affected(format('insert into public.project_tasks (project_id, title) values (%L, ''m task'')', pr)) = 1, 'staff cannot add a task';
+  assert pg_temp.affected('delete from public.project_tasks') = 0, 'staff can delete tasks';
+  assert pg_temp.affected('delete from public.projects') = 0, 'staff can delete projects';
+  reset role;
+  <<AS_A>>
+  delete from public.companies;
+  assert (select company_id from public.projects) is null, 'project kept a deleted company';
+  delete from public.projects;
+  assert (select count(*) from public.project_tasks) = 0, 'tasks outlived their project';
+  reset role;
+  raise exception 'SCENARIO_OK';
+end"""
 
 def main():
     org_a, org_b = setup()

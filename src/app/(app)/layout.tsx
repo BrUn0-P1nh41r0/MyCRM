@@ -14,6 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       )}>
         <NavLink href="/pipeline">{t.pipeline}</NavLink>
         <NavLink href="/contacts">{t.contacts}</NavLink>
+        <NavLink href="/projects">{t.projects}</NavLink>
         <NavLink href="/quotes">{t.quotes}</NavLink>
         <NavLink href="/reports">{t.reports}</NavLink>
         <NavLink href="/automations">{t.automations}</NavLink>

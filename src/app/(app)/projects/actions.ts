@@ -1,0 +1,57 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { PRIORITIES, STATUSES } from "@/lib/projects";
+import { createClient } from "@/lib/supabase/server";
+
+const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
+const oneOf = <T extends string>(list: readonly T[], v: unknown, d: T) => (list.includes(v as T) ? (v as T) : d);
+
+export async function createProject(f: FormData) {
+  const name = text(f, "name");
+  if (!name) redirect("/projects?error=1");
+  const { data, error } = await (await createClient()).from("projects")
+    .insert({ name, description: text(f, "description"), company_id: text(f, "company_id"), deal_id: text(f, "deal_id") }).select("id").single();
+  redirect(error ? "/projects?error=1" : `/projects/${data.id}`);
+}
+
+export async function updateProject(id: string, f: FormData) {
+  const name = text(f, "name");
+  const { error } = name ? await (await createClient()).from("projects")
+    .update({ name, description: text(f, "description"), company_id: text(f, "company_id"), deal_id: text(f, "deal_id") }).eq("id", id) : { error: true };
+  redirect(error ? `/projects/${id}?error=1` : `/projects/${id}`);
+}
+
+export async function deleteProject(id: string) {
+  await (await createClient()).from("projects").delete().eq("id", id);
+  redirect("/projects");
+}
+
+const taskFields = (f: FormData) => ({
+  title: text(f, "title"), description: text(f, "description"), status: oneOf(STATUSES, f.get("status"), "todo"),
+  priority: oneOf(PRIORITIES, f.get("priority"), "medium"), due_date: text(f, "due_date"), assignee_id: text(f, "assignee_id"),
+});
+
+export async function createProjectTask(projectId: string, f: FormData) {
+  const row = taskFields(f);
+  const { error } = row.title ? await (await createClient()).from("project_tasks").insert({ ...row, project_id: projectId }) : { error: true };
+  redirect(error ? `/projects/${projectId}?error=1` : `/projects/${projectId}`);
+}
+
+export async function updateProjectTask(projectId: string, id: string, f: FormData) {
+  const row = taskFields(f);
+  const { error } = row.title ? await (await createClient()).from("project_tasks").update(row).eq("id", id) : { error: true };
+  redirect(error ? `/projects/${projectId}?error=1` : `/projects/${projectId}`);
+}
+
+export async function moveProjectTask(projectId: string, id: string, status: string) {
+  const { error } = await (await createClient()).from("project_tasks").update({ status: oneOf(STATUSES, status, "todo") }).eq("id", id);
+  revalidatePath(`/projects/${projectId}`);
+  return { error: !!error };
+}
+
+export async function deleteProjectTask(projectId: string, id: string) {
+  await (await createClient()).from("project_tasks").delete().eq("id", id);
+  redirect(`/projects/${projectId}`);
+}

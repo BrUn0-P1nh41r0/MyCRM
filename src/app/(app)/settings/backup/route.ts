@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 // Everything a restore needs, except logins, the mailbox token and the quote number counter (not readable by users; a restore sets it from the highest quote number). Order keys make paging stable.
 const TABLES: Record<string, string[]> = {
   organizations: ["id"], companies: ["id"], contacts: ["id"], tags: ["id"], contact_tags: ["contact_id", "tag_id"], interactions: ["id"],
-  deals: ["id"], tasks: ["id"], quotes: ["id"], quote_items: ["id"], email_templates: ["id"], automations: ["id"],
+  deals: ["id"], tasks: ["id"], projects: ["id"], project_tasks: ["id"], quotes: ["id"], quote_items: ["id"], email_templates: ["id"], automations: ["id"],
 };
 
 // Supabase returns at most 1000 rows per request, so read page by page.
