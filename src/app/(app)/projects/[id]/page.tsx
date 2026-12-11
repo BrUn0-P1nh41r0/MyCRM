@@ -16,7 +16,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const t = await getT();
   const locale = await getLocale();
   const supabase = await createClient();
-  const { data: p } = await supabase.from("projects").select("id,organization_id,name,description,company_id,deal_id").eq("id", id).maybeSingle();
+  const { data: p } = await supabase.from("projects").select("id,organization_id,name,description,company_id,deal_id,internal").eq("id", id).maybeSingle();
   if (!p) notFound();
   const { data: { user } } = await supabase.auth.getUser();
   const [tasks, companies, deals, mayDelete] = await Promise.all([
@@ -36,7 +36,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   return (
     <div className="flex flex-col gap-6">
       <div><Link href="/projects" className="text-sm text-zinc-500 hover:underline">← {t.backToProjects}</Link></div>
-      <h1 className="text-2xl font-semibold">{p.name}</h1>
+      <h1 className="text-2xl font-semibold">{p.name}{p.internal && <span className="ml-3 rounded-md bg-zinc-800 px-2 py-0.5 align-middle text-xs font-normal text-zinc-300">{t.internal}</span>}</h1>
       {error && <p role="alert" className="text-red-600">{t.projectError}</p>}
       <details className="rounded-xl border border-zinc-800 p-3">
         <summary className="cursor-pointer font-semibold">{t.addTask}</summary>
@@ -50,6 +50,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           <textarea name="description" rows={3} defaultValue={p.description ?? ""} placeholder={t.description} aria-label={t.description} className={`${input} col-span-2`} />
           <select name="company_id" defaultValue={p.company_id ?? ""} aria-label={t.company} className={input}><option value="">{t.company}: {t.none}</option>{companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
           <select name="deal_id" defaultValue={p.deal_id ?? ""} aria-label={t.deal} className={input}><option value="">{t.deal}: {t.none}</option>{deals.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}</select>
+          <label className="col-span-2 flex items-center gap-2 text-sm text-zinc-400"><input type="checkbox" name="internal" defaultChecked={p.internal} className="size-4 accent-[#5560e8]" />{t.internalProject}</label>
           <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.save}</button>
         </form>
       </details>

@@ -52,6 +52,7 @@ export const projectFields = (b: Record<string, unknown>): Record<string, unknow
     description: (v) => nullable(v, (x) => str(x, 20000)),
     company_id: (v) => nullable(v, (x) => (typeof x === "string" && UUID.test(x) ? x : undefined)),
     deal_id: (v) => nullable(v, (x) => (typeof x === "string" && UUID.test(x) ? x : undefined)),
+    internal: (v) => (typeof v === "boolean" ? v : undefined),
   };
   for (const [k, rule] of Object.entries(rules)) {
     if (!(k in b)) continue;
@@ -59,7 +60,7 @@ export const projectFields = (b: Record<string, unknown>): Record<string, unknow
     if (v === undefined) return null;
     out[k] = v;
   }
-  return out;
+  return out.internal && out.company_id ? null : out; // internal projects have no client company
 };
 export const text = str;
 export const isUuid = (v: string) => UUID.test(v);

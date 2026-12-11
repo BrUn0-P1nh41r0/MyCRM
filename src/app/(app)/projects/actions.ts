@@ -8,18 +8,22 @@ import { createClient } from "@/lib/supabase/server";
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
 const oneOf = <T extends string>(list: readonly T[], v: unknown, d: T) => (list.includes(v as T) ? (v as T) : d);
 
+// Internal projects have no client company.
+const projectFields = (f: FormData) => {
+  const internal = f.get("internal") === "on";
+  return { name: text(f, "name"), description: text(f, "description"), internal, company_id: internal ? null : text(f, "company_id"), deal_id: text(f, "deal_id") };
+};
+
 export async function createProject(f: FormData) {
-  const name = text(f, "name");
-  if (!name) redirect("/projects?error=1");
-  const { data, error } = await (await createClient()).from("projects")
-    .insert({ name, description: text(f, "description"), company_id: text(f, "company_id"), deal_id: text(f, "deal_id") }).select("id").single();
+  const row = projectFields(f);
+  if (!row.name) redirect("/projects?error=1");
+  const { data, error } = await (await createClient()).from("projects").insert(row).select("id").single();
   redirect(error ? "/projects?error=1" : `/projects/${data.id}`);
 }
 
 export async function updateProject(id: string, f: FormData) {
-  const name = text(f, "name");
-  const { error } = name ? await (await createClient()).from("projects")
-    .update({ name, description: text(f, "description"), company_id: text(f, "company_id"), deal_id: text(f, "deal_id") }).eq("id", id) : { error: true };
+  const row = projectFields(f);
+  const { error } = row.name ? await (await createClient()).from("projects").update(row).eq("id", id) : { error: true };
   redirect(error ? `/projects/${id}?error=1` : `/projects/${id}`);
 }
 

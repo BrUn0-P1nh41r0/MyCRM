@@ -77,7 +77,7 @@ Open the app in Safari, tap Share, then "Add to Home Screen". It opens full scre
 
 ## Projects (task boards)
 
-**Projects** is a ClickUp-style board for developing the websites you sell. A project has a name, optional description and optional company and deal. Its tasks sit in four columns (To do, In progress, In review, Done): add a task, click it to edit (title, description, status, priority, due date, assignee), and move it with the dropdown on the card or by dragging (dragging does not work on touch screens; use the dropdown). Tasks can be assigned to anyone on the team. Staff can create and edit; only the owner deletes. These are separate from **Tasks**, which stay the sales follow-ups (calls, meetings, emails). Backups and restores include projects and their tasks (assignees are cleared on restore). Click a task to open it in a pop-up window (Esc or a click outside closes it; full screen on phones): besides its fields it has a **subtask checklist** (the card shows ✓ done/total) and **comments** (author and time; the author or the owner can remove a comment, comments cannot be edited). Tables: `projects`, `project_tasks` (migration 0017), `project_subtasks`, `project_comments` (0018).
+**Projects** is a ClickUp-style board for developing the websites you sell. A project has a name, optional description and optional company and deal, or it can be marked **Internal** (your own company, for example building the CRM itself): an internal project has no client company. Its tasks sit in four columns (To do, In progress, In review, Done): add a task, click it to edit (title, description, status, priority, due date, assignee), and move it with the dropdown on the card or by dragging (dragging does not work on touch screens; use the dropdown). Tasks can be assigned to anyone on the team. Staff can create and edit; only the owner deletes. These are separate from **Tasks**, which stay the sales follow-ups (calls, meetings, emails). Backups and restores include projects and their tasks (assignees are cleared on restore). Click a task to open it in a pop-up window (Esc or a click outside closes it; full screen on phones): besides its fields it has a **subtask checklist** (the card shows ✓ done/total) and **comments** (author and time; the author or the owner can remove a comment, comments cannot be edited). Tables: `projects`, `project_tasks` (migration 0017), `project_subtasks`, `project_comments` (0018).
 
 ## API for an assistant or script (`/api/v1`)
 
@@ -87,7 +87,7 @@ The owner creates a token in **Settings → API access**, for one of the staff a
 | --- | --- |
 | `GET /api/v1/members` | Team members (ids for `assignee_id`) |
 | `GET /api/v1/projects` | Projects with task counts |
-| `POST /api/v1/projects` | `{name, description?, company_id?, deal_id?}` |
+| `POST /api/v1/projects` | `{name, description?, company_id?, deal_id?, internal?}` (`internal: true` cannot be combined with a company) |
 | `GET /api/v1/projects/:id` | Project with its tasks, subtasks and comments |
 | `POST /api/v1/projects/:id/tasks` | `{title, description?, status?, priority?, due_date? (YYYY-MM-DD), assignee_id?}` |
 | `PATCH /api/v1/tasks/:id` | Any of those fields (status: `todo`, `in_progress`, `in_review`, `done`; priority: `low`, `medium`, `high`, `urgent`) |
