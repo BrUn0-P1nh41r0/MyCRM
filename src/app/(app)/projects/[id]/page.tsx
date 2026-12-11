@@ -18,8 +18,9 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const supabase = await createClient();
   const { data: p } = await supabase.from("projects").select("id,organization_id,name,description,company_id,deal_id").eq("id", id).maybeSingle();
   if (!p) notFound();
+  const { data: { user } } = await supabase.auth.getUser();
   const [tasks, companies, deals, mayDelete] = await Promise.all([
-    allRows<PTask>((a, b) => supabase.from("project_tasks").select("id,title,description,status,priority,due_date,assignee_id").eq("project_id", id).order("created_at").order("id").range(a, b)),
+    allRows<PTask>((a, b) => supabase.from("project_tasks").select("id,title,description,status,priority,due_date,assignee_id,project_subtasks(id,title,done,created_at),project_comments(id,body,created_by,created_at)").eq("project_id", id).order("created_at").order("id").range(a, b)),
     allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b)),
     allRows((a, b) => supabase.from("deals").select("id,title").order("title").order("id").range(a, b)),
     canDelete(supabase),
@@ -41,7 +42,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         <summary className="cursor-pointer font-semibold">{t.addTask}</summary>
         <div className="mt-3"><TaskForm action={createProjectTask.bind(null, id)} members={members} t={tr} submit={t.addTask} /></div>
       </details>
-      <ProjectBoard projectId={id} tasks={tasks} members={members} t={tr} locale={locale} mayDelete={mayDelete} />
+      <ProjectBoard projectId={id} tasks={tasks} members={members} t={tr} locale={locale} mayDelete={mayDelete} userId={user?.id ?? ""} />
       <details className="rounded-xl border border-zinc-800 p-3">
         <summary className="cursor-pointer font-semibold">{t.editTask}</summary>
         <form action={updateProject.bind(null, id)} className="mt-3 grid grid-cols-2 gap-2">
