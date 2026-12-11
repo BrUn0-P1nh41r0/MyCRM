@@ -9,7 +9,7 @@ export function NavMenu({ brand, children }: { brand: React.ReactNode; children:
   const [openFor, setOpenFor] = useState<string | null>(null);
   const open = openFor === path;
   return (
-    <nav className="sticky top-0 z-10 flex items-center gap-1 border-b border-zinc-800 bg-zinc-950 px-4 pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] min-[700px]:pt-[calc(env(safe-area-inset-top)+1.5rem)] lg:px-6">
+    <nav className="sticky top-0 z-10 flex items-center gap-1 border-b border-zinc-800 bg-zinc-950 px-4 pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] pointer-coarse:min-[700px]:pt-[calc(env(safe-area-inset-top)+1.5rem)] lg:px-6">
       {brand}
       <button type="button" aria-label="Menu" aria-expanded={open} onClick={() => setOpenFor(open ? null : path)}
         className="relative z-40 ml-auto rounded-md p-2 text-zinc-300 hover:bg-zinc-800 lg:hidden">
