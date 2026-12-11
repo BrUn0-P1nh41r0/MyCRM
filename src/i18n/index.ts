@@ -62,6 +62,7 @@ const en = {
   deleteProject: "Delete project and its tasks", openCount: "open", projectError: "Could not save. Check the fields and try again.",
   subtasks: "Subtasks", addSubtask: "Add a subtask", comments: "Comments", addComment: "Add comment",
   apiTokens: "API access", apiTokensHint: "Lets an assistant or script use the projects API as one of your staff accounts (it can create and edit, never delete). Create a staff account for it first.", tokenName: "Token name", createToken: "Create token", tokenShownOnce: "Copy this token now. It is shown only once.", revoke: "Revoke", lastUsed: "last used", noStaffForToken: "Create a staff account above first.",
+  internal: "Internal", internalProject: "Internal project (my own company, no client)",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -129,6 +130,7 @@ const ptPT: Dict = {
   deleteProject: "Eliminar projeto e as suas tarefas", openCount: "abertas", projectError: "Não foi possível guardar. Verifique os campos e tente de novo.",
   subtasks: "Subtarefas", addSubtask: "Adicionar subtarefa", comments: "Comentários", addComment: "Adicionar comentário",
   apiTokens: "Acesso por API", apiTokensHint: "Permite a um assistente ou script usar a API de projetos como uma das suas contas de colaborador (pode criar e editar, nunca eliminar). Crie primeiro uma conta de colaborador para isso.", tokenName: "Nome do token", createToken: "Criar token", tokenShownOnce: "Copie este token agora. Só é mostrado uma vez.", revoke: "Revogar", lastUsed: "última utilização", noStaffForToken: "Crie primeiro uma conta de colaborador acima.",
+  internal: "Interno", internalProject: "Projeto interno (a minha empresa, sem cliente)",
 };
 
 const dictionaries: Record<"pt-PT" | "en", Dict> = { "pt-PT": ptPT, en };

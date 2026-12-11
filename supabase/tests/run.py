@@ -359,6 +359,8 @@ begin
   insert into public.companies (name) values ('Co') returning id into c;
   insert into public.projects (name, company_id) values ('Site', c) returning id into pr;
   insert into public.project_tasks (project_id, title, assignee_id) values (pr, 'Design', '<<M>>') returning id into pt;
+  assert pg_temp.affected(format('insert into public.projects (name, internal, company_id) values (''Own'', true, %L)', c)) = -1, 'an internal project got a client company';
+  assert pg_temp.affected('insert into public.projects (name, internal) values (''Own'', true)') = 1, 'cannot create an internal project';
   assert pg_temp.affected(format('insert into public.project_tasks (project_id, title, assignee_id) values (%L, ''x'', %L)', pr, '<<B>>')) = -1, 'assigned to someone outside the organization';
   assert pg_temp.affected(format('update public.project_tasks set status = ''bogus'' where id = %L', pt)) = -1, 'bad status accepted';
   reset role;
@@ -371,7 +373,7 @@ begin
   reset role;
   <<AS_A>>
   delete from public.companies;
-  assert (select company_id from public.projects) is null, 'project kept a deleted company';
+  assert (select count(*) from public.projects where company_id is not null) = 0, 'project kept a deleted company';
   delete from public.projects;
   assert (select count(*) from public.project_tasks) = 0, 'tasks outlived their project';
   reset role;
