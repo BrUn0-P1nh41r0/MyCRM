@@ -49,8 +49,17 @@ export async function updateProjectTask(projectId: string, id: string, f: FormDa
   redirect(error ? `/projects/${projectId}?error=1` : `/projects/${projectId}`);
 }
 
-export async function moveProjectTask(projectId: string, id: string, status: string) {
-  const { error } = await (await createClient()).from("project_tasks").update({ status: oneOf(STATUSES, status, "todo") }).eq("id", id);
+// Puts the task in a column just before `beforeId` (or at the end). Its position is the average of its new neighbours, read fresh from the database.
+// shortcut: halving runs out of precision after ~50 moves into the same gap; fine for a board, renumber the column if it ever matters.
+export async function moveProjectTask(projectId: string, id: string, status: string, beforeId: string | null = null) {
+  const supabase = await createClient();
+  const st = oneOf(STATUSES, status, "todo");
+  const { data: col } = await supabase.from("project_tasks").select("id,position").eq("project_id", projectId).eq("status", st).neq("id", id).order("position").order("id");
+  const at = beforeId ? (col ?? []).findIndex((k) => k.id === beforeId) : -1;
+  const next = at >= 0 ? col![at].position : undefined;
+  const prev = (at >= 0 ? col![at - 1] : col?.[col.length - 1])?.position;
+  const position = prev === undefined ? (next === undefined ? Date.now() : next - 1000) : next === undefined ? prev + 1000 : (prev + next) / 2;
+  const { error } = await supabase.from("project_tasks").update({ status: st, position }).eq("id", id);
   revalidatePath(`/projects/${projectId}`);
   return { error: !!error };
 }
