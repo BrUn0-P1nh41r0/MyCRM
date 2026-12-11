@@ -70,3 +70,7 @@ The free Supabase plan keeps no backups. The owner downloads one from `/settings
 ## Database security tests
 
 `npm run test:db` (needs `SUPABASE_ACCESS_TOKEN`, a Supabase personal access token) runs `supabase/tests/run.py` against the live project: another organization sees and changes nothing, a mailbox belongs to one user, staff cannot delete, sent quotes are frozen, quote numbering, deal and task rules, signup creates an owner, backup restore (owner only, empty account only, numbers kept). It creates three throwaway users, runs every scenario in a transaction that is rolled back, and removes the users, so no business data is touched. Run it after any change to a migration or a policy. Not covered by an automated test: the owner check inside the Team actions (`settings/staff-actions.ts`); it was checked by hand by replaying the owner's create-account request from a staff session.
+
+## Install on iPhone / iPad
+
+Open the app in Safari, tap Share, then "Add to Home Screen". It opens full screen with its own icon (`src/app/icon.png`, `apple-icon.png`, `public/icon-*.png`) and dark status bar. Sign in once inside the home-screen app: it keeps its own session, separate from Safari. Below 1024px wide (iPad portrait, phones) the nav is a hamburger drawer; from 1024px it is the full bar. There is no offline mode: it needs a connection like the website.

@@ -62,3 +62,9 @@ body {
 /* let inputs shrink inside flex rows so phone layouts don't overflow */
 input, select, textarea { min-width: 0; }
 input[type="date"], input[type="time"] { min-width: 8.5rem; }
+
+/* Home-screen app on iPhone/iPad: keep content out of the notch/home-indicator areas, no double-tap zoom delay,
+   and 16px form fields so iOS doesn't zoom the page on focus. */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); }
+a, button, input, select, textarea, label, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (pointer: coarse) { input, select, textarea { font-size: 16px; } }
