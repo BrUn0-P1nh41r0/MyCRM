@@ -5,6 +5,7 @@ import { createDeal } from "../actions";
 import { Board } from "./board";
 import { allRows } from "@/lib/paged";
 import { Tile } from "../tile";
+import { CompanyContact } from "../company-contact";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -12,7 +13,7 @@ export default async function Pipeline() {
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
   const [{ data }, contacts, companies, { data: profile }] = await Promise.all([
     supabase.from("deals").select("id,title,stage,value_once,value_monthly,contacts(full_name),companies(name)").order("created_at", { ascending: false }),
-    allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
+    allRows((a, b) => supabase.from("contacts").select("id,full_name,company_id").order("full_name").order("id").range(a, b)),
     allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b)),
     supabase.from("profiles").select("pipeline_hidden").maybeSingle(),
   ]);
@@ -38,8 +39,7 @@ export default async function Pipeline() {
         <input name="title" required placeholder={t.dealTitle} className={`${input} col-span-2`} />
         <input name="value_once" inputMode="decimal" placeholder={t.valueOnce} className={input} />
         <input name="value_monthly" inputMode="decimal" placeholder={t.valueMonthly} className={input} />
-        <select name="company_id" className={input}><option value="">{t.company}: {t.none}</option>{companies?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-        <select name="contact_id" className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>
+        <CompanyContact companies={companies} contacts={contacts} labels={{ company: t.company, contact: t.contact, none: t.none }} className={input} />
         <input name="expected_close" type="date" aria-label={t.expectedClose} className={input} />
         <button className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</button>
       </form>
