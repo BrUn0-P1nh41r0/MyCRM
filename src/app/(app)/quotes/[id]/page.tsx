@@ -85,28 +85,28 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
       </form>}
       <section className="flex flex-col gap-2">
         {!lines.length ? <p className="text-zinc-500">{t.noItems}</p> : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-sm [&_td]:pr-3 [&_th]:pr-3">
             <thead><tr className="text-left text-zinc-500"><th>{t.description}</th><th className="text-right">{t.quantity}</th><th className="text-right">{t.unitPrice}</th><th className="text-right">{t.discountPct}</th><th className="text-right">{t.vatRate}</th><th className="text-right">{t.total}</th><th /></tr></thead>
             <tbody>{lines.map((l) => (
               <tr key={l.id} className="border-t border-zinc-200 dark:border-zinc-800">
-                <td className="py-1">{l.description}</td><td className="text-right">{l.quantity}</td><td className="text-right">{money(Math.round(l.unit_price * 100))}</td>
+                <td className="whitespace-normal py-1 pr-2">{l.description}</td><td className="text-right">{l.quantity}</td><td className="text-right">{money(Math.round(l.unit_price * 100))}</td>
                 <td className="text-right">{l.discount_pct}</td><td className="text-right">{l.vat_rate}</td><td className="text-right">{money(lineNet(l))}</td>
                 <td className="text-right">{!locked && <form action={deleteItem.bind(null, id, l.id)}><button aria-label={t.delete} className="text-red-600">×</button></form>}</td>
               </tr>))}</tbody>
-          </table>
+          </table></div>
         )}
         <div className="flex flex-col items-end text-sm">
           <span>{t.subtotal}: {money(tot.net)}</span>
           {tot.vat.map((v) => <span key={v.rate}>{t.vat} {v.rate}%: {money(v.amount)}</span>)}
           <span className="font-semibold">{t.total}: {money(tot.total)}</span>
         </div>
-        {!locked && <form action={addItem.bind(null, id)} className="grid grid-cols-6 gap-2">
-          <input name="description" required placeholder={t.description} aria-label={t.description} className={`${input} col-span-6`} />
+        {!locked && <form action={addItem.bind(null, id)} className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+          <input name="description" required placeholder={t.description} aria-label={t.description} className={`${input} col-span-4 sm:col-span-6`} />
           <input name="quantity" inputMode="decimal" defaultValue="1" aria-label={t.quantity} className={input} />
           <input name="unit_price" inputMode="decimal" placeholder={t.unitPrice} aria-label={t.unitPrice} className={`${input} col-span-2`} />
           <input name="discount_pct" inputMode="decimal" defaultValue="0" aria-label={t.discountPct} className={input} />
-          <select name="vat_rate" defaultValue="23" aria-label={t.vatRate} className={input}>{[23, 13, 6, 0].map((r) => <option key={r} value={r}>{r}%</option>)}</select>
-          <button className={btn}>{t.addLine}</button>
+          <select name="vat_rate" defaultValue="23" aria-label={t.vatRate} className={`${input} col-span-2 sm:col-span-1`}>{[23, 13, 6, 0].map((r) => <option key={r} value={r}>{r}%</option>)}</select>
+          <button className={`${btn} col-span-2 sm:col-span-1`}>{t.addLine}</button>
         </form>}
       </section>
       {!locked && mayDelete && <form action={deleteQuote.bind(null, id)}><button className="rounded border border-red-600 px-3 py-2 text-red-600">{t.delete}</button></form>}
