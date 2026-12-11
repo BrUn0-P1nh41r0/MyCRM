@@ -19,7 +19,7 @@ export function NavMenu({ brand, children }: { brand: React.ReactNode; children:
       </button>
       {/* backdrop (phones only); no blur on the nav itself on phones so the fixed drawer is viewport-relative */}
       <div onClick={() => setOpenFor(null)} aria-hidden
-        className={`fixed inset-0 z-20 bg-black/40 backdrop-blur-sm transition-opacity md:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`} />
+        className={`fixed inset-0 z-20 bg-black/30 backdrop-blur-[2px] transition-opacity md:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`} />
       <div className={`fixed inset-y-0 right-0 z-30 flex w-64 flex-col gap-1 overflow-y-auto border-l border-zinc-800 bg-zinc-950 p-4 pt-16 transition-transform duration-200 md:static md:z-auto md:w-auto md:flex-1 md:translate-x-0 md:flex-row md:items-center md:overflow-visible md:border-0 md:bg-transparent md:p-0 ${open ? "translate-x-0" : "invisible translate-x-full md:visible"}`}>{children}</div>
     </nav>
   );
