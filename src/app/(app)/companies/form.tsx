@@ -10,7 +10,7 @@ export function CompanyForm({ t }: { t: Record<string, string> }) {
     <form action={action} className="grid grid-cols-2 gap-2">
       <h2 className="col-span-2 font-semibold">{t.newCompany}</h2>
       <input name="name" defaultValue={state?.values?.name} required placeholder={t.name} className={input} />
-      <input name="nif" defaultValue={state?.values?.nif} placeholder={t.nif} className={input} inputMode="numeric" />
+      <input name="nif" defaultValue={state?.values?.nif} placeholder={t.nif} title={t.nifGeneric} className={input} inputMode="numeric" />
       <input name="email" defaultValue={state?.values?.email} type="email" placeholder={t.email} className={input} />
       <input name="phone" defaultValue={state?.values?.phone} placeholder={t.phone} className={input} />
       <input name="website" defaultValue={state?.values?.website} placeholder={t.website} className={input} />
