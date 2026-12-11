@@ -1,26 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { STAGE_DOT, STAGES, type Stage } from "@/lib/pipeline";
-import { moveDeal } from "../actions";
-
-const KEY = "pipeline-hidden";
-const subscribe = (cb: () => void) => { window.addEventListener("storage", cb); window.addEventListener(KEY, cb); return () => { window.removeEventListener("storage", cb); window.removeEventListener(KEY, cb); }; };
+import { moveDeal, setHiddenStages } from "../actions";
 
 export type BoardDeal = {
   id: string; title: string; stage: Stage; value_once: number; value_monthly: number; party: string;
 };
 
-export function Board({ deals, t, locale }: { deals: BoardDeal[]; t: Record<string, string>; locale: string }) {
+export function Board({ deals, t, locale, initialHidden }: { deals: BoardDeal[]; t: Record<string, string>; locale: string; initialHidden: Stage[] }) {
   const [pending, start] = useTransition();
   const [lostFor, setLostFor] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState(false);
-  // Stages the user has hidden; remembered in this browser. Hidden stages keep working through the "move to" selector.
-  const raw = useSyncExternalStore(subscribe, () => localStorage.getItem(KEY) ?? "[]", () => "[]");
-  const hidden = (() => { try { return (JSON.parse(raw) as Stage[]).filter((x) => STAGES.includes(x)); } catch { return []; } })();
-  const save = (next: Stage[]) => { try { localStorage.setItem(KEY, JSON.stringify(next)); window.dispatchEvent(new Event(KEY)); } catch {} };
+  // Stages hidden by this user (saved on their profile). Hidden stages keep working through the "move to" selector.
+  const [hidden, setHidden] = useState(initialHidden);
+  const save = (next: Stage[]) => { setHidden(next); void setHiddenStages(next); };
   const toggle = (stage: Stage) => save(hidden.includes(stage) ? hidden.filter((x) => x !== stage) : [...hidden, stage]);
   const eur = (n: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
 

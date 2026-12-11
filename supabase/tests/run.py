@@ -292,6 +292,20 @@ begin
 end"""
 
 
+SCENARIOS["hidden pipeline stages: own profile only, valid stages only"] = """
+begin
+  <<AS_A>>
+  assert pg_temp.affected('update public.profiles set pipeline_hidden = array[''lead'', ''lost'']') = 1, 'a user cannot save their hidden stages';
+  assert pg_temp.affected('update public.profiles set pipeline_hidden = array[''nonsense'']') = -1, 'an invalid stage was accepted';
+  assert pg_temp.affected(format('update public.profiles set pipeline_hidden = array[''won''] where id = %L', '<<B>>')) = 0, 'a user changed someone else''s profile';
+  reset role;
+  <<AS_B>>
+  assert (select count(*) from public.profiles where pipeline_hidden <> '{}') = 0, 'B can see or has A''s hidden stages';
+  reset role;
+  raise exception 'SCENARIO_OK';
+end"""
+
+
 def main():
     org_a, org_b = setup()
     failed = 0

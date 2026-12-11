@@ -10,10 +10,11 @@ const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dar
 
 export default async function Pipeline() {
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
-  const [{ data }, contacts, companies] = await Promise.all([
+  const [{ data }, contacts, companies, { data: profile }] = await Promise.all([
     supabase.from("deals").select("id,title,stage,value_once,value_monthly,contacts(full_name),companies(name)").order("created_at", { ascending: false }),
     allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
     allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b)),
+    supabase.from("profiles").select("pipeline_hidden").maybeSingle(),
   ]);
   const deals = (data ?? []).map((d) => ({
     id: d.id, title: d.title, stage: d.stage as Stage, value_once: Number(d.value_once), value_monthly: Number(d.value_monthly),
@@ -31,7 +32,7 @@ export default async function Pipeline() {
         <Tile label={t.weightedForecast} value={`${eur(s.weightedOnce)} + ${eur(s.weightedMonthly)}${t.perMonth}`} />
         <Tile label={t.wonRecurring} value={`${eur(s.wonMonthly)}${t.perMonth}`} />
       </div>
-      <Board deals={deals} t={t} locale={locale} />
+      <Board deals={deals} t={t} locale={locale} initialHidden={(profile?.pipeline_hidden ?? []) as Stage[]} />
       <form action={createDeal} className="grid grid-cols-2 gap-2">
         <h2 className="col-span-2 font-semibold">{t.newDeal}</h2>
         <input name="title" required placeholder={t.dealTitle} className={`${input} col-span-2`} />
