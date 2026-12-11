@@ -2,36 +2,44 @@
 
 import { useState, useTransition } from "react";
 import { PRIORITIES, PRIORITY_DOT, STATUSES, STATUS_DOT, type Priority, type Status } from "@/lib/projects";
-import { deleteProjectTask, moveProjectTask, updateProjectTask } from "./actions";
+import { addComment, addSubtask, deleteComment, deleteProjectTask, deleteSubtask, moveProjectTask, setSubtaskDone, updateProjectTask } from "./actions";
 
-export type PTask = { id: string; title: string; description: string | null; status: Status; priority: Priority; due_date: string | null; assignee_id: string | null };
+export type Subtask = { id: string; title: string; done: boolean; created_at: string };
+export type Comment = { id: string; body: string; created_by: string | null; created_at: string };
+export type PTask = {
+  id: string; title: string; description: string | null; status: Status; priority: Priority; due_date: string | null; assignee_id: string | null;
+  project_subtasks?: Subtask[]; project_comments?: Comment[];
+};
 export type Member = { id: string; label: string };
 type T = Record<string, string>;
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
-export function TaskForm({ action, task, members, t, submit }: { action: (f: FormData) => void | Promise<void>; task?: Partial<PTask>; members: Member[]; t: T; submit: string }) {
+export function TaskForm({ action, task, members, t, submit, narrow }: { action: (f: FormData) => void | Promise<void>; task?: Partial<PTask>; members: Member[]; t: T; submit: string; narrow?: boolean }) {
   return (
-    <form action={action} className="grid grid-cols-2 gap-2">
-      <input name="title" required defaultValue={task?.title} placeholder={t.taskTitle} aria-label={t.taskTitle} className={`${input} col-span-2`} />
-      <textarea name="description" rows={3} defaultValue={task?.description ?? ""} placeholder={t.description} aria-label={t.description} className={`${input} col-span-2`} />
+    <form action={action} className={`grid gap-2 ${narrow ? "grid-cols-1" : "grid-cols-2"}`}>
+      <input name="title" required defaultValue={task?.title} placeholder={t.taskTitle} aria-label={t.taskTitle} className={`${input} col-span-full`} />
+      <textarea name="description" rows={3} defaultValue={task?.description ?? ""} placeholder={t.description} aria-label={t.description} className={`${input} col-span-full`} />
       <select name="status" defaultValue={task?.status ?? "todo"} aria-label={t.stage} className={input}>{STATUSES.map((s) => <option key={s} value={s}>{t[`ps_${s}`]}</option>)}</select>
       <select name="priority" defaultValue={task?.priority ?? "medium"} aria-label={t.priority} className={input}>{PRIORITIES.map((p) => <option key={p} value={p}>{t[`pr_${p}`]}</option>)}</select>
       <input name="due_date" type="date" defaultValue={task?.due_date ?? ""} aria-label={t.dueDate} className={input} />
       <select name="assignee_id" defaultValue={task?.assignee_id ?? ""} aria-label={t.assignee} className={input}>
         <option value="">{t.unassigned}</option>{members.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
       </select>
-      <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{submit}</button>
+      <button className="col-span-full rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{submit}</button>
     </form>
   );
 }
 
-export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete }: { projectId: string; tasks: PTask[]; members: Member[]; t: T; locale: string; mayDelete: boolean }) {
+export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, userId }: { projectId: string; tasks: PTask[]; members: Member[]; t: T; locale: string; mayDelete: boolean; userId: string }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState(false);
   const who = (id: string | null) => members.find((m) => m.id === id)?.label;
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
   const day = (d: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(d));
+
+  const subs = (k: PTask) => k.project_subtasks ?? [];
+  const coms = (k: PTask) => k.project_comments ?? [];
 
   function move(id: string, status: Status) {
     start(async () => setError((await moveProjectTask(projectId, id, status)).error));
@@ -60,15 +68,18 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete }
                           <span className={`mt-1.5 size-2 shrink-0 rounded-full ${PRIORITY_DOT[k.priority]}`} title={t[`pr_${k.priority}`]} />
                           <span className={`font-medium ${status === "done" ? "text-zinc-500 line-through" : ""}`}>{k.title}</span>
                         </div>
-                        {(k.due_date || k.assignee_id) && (
-                          <div className="mt-0.5 flex gap-2 pl-4 text-xs text-zinc-500">
+                        {(k.due_date || k.assignee_id || subs(k).length > 0 || coms(k).length > 0) && (
+                          <div className="mt-0.5 flex flex-wrap gap-x-2 pl-4 text-xs text-zinc-500">
+                            {subs(k).length > 0 && <span>✓ {subs(k).filter((x) => x.done).length}/{subs(k).length}</span>}
+                            {coms(k).length > 0 && <span>💬 {coms(k).length}</span>}
                             {k.due_date && <span className={k.due_date < today && status !== "done" ? "text-red-600" : ""}>{day(k.due_date)}</span>}
                             {k.assignee_id && <span className="truncate">{who(k.assignee_id) ?? ""}</span>}
                           </div>
                         )}
                       </summary>
                       <div className="mt-3 flex flex-col gap-2 border-t border-zinc-800 pt-3">
-                        <TaskForm action={updateProjectTask.bind(null, projectId, k.id)} task={k} members={members} t={t} submit={t.save} />
+                        <TaskForm action={updateProjectTask.bind(null, projectId, k.id)} task={k} members={members} t={t} submit={t.save} narrow />
+                        <Extras projectId={projectId} task={k} members={members} t={t} locale={locale} mayDelete={mayDelete} userId={userId} />
                         {mayDelete && <form action={deleteProjectTask.bind(null, projectId, k.id)}><button className="text-xs text-red-600 hover:underline">{t.delete}</button></form>}
                       </div>
                     </details>
@@ -82,6 +93,48 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete }
             </section>
           );
         })}
+      </div>
+    </>
+  );
+}
+
+// Checklist and comments of one task, shown inside its open card.
+function Extras({ projectId, task, members, t, locale, mayDelete, userId }: { projectId: string; task: PTask; members: Member[]; t: T; locale: string; mayDelete: boolean; userId: string }) {
+  const [, start] = useTransition();
+  const subs = [...(task.project_subtasks ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const coms = [...(task.project_comments ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const when = (d: string) => new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(d));
+  return (
+    <>
+      <div className="flex flex-col gap-1.5 border-t border-zinc-800 pt-3">
+        <h3 className="text-xs font-semibold text-zinc-400">{t.subtasks}</h3>
+        {subs.map((s) => (
+          <div key={s.id} className="flex items-center gap-2">
+            <input type="checkbox" defaultChecked={s.done} aria-label={s.title} onChange={(e) => start(() => setSubtaskDone(projectId, s.id, e.target.checked))} className="size-4 accent-[#5560e8]" />
+            <span className={`min-w-0 flex-1 break-words ${s.done ? "text-zinc-500 line-through" : ""}`}>{s.title}</span>
+            <button type="button" aria-label={t.delete} onClick={() => start(() => deleteSubtask(projectId, s.id))} className="px-1 text-red-600">×</button>
+          </div>
+        ))}
+        <form action={addSubtask.bind(null, projectId, task.id)} className="flex gap-2">
+          <input name="title" required placeholder={t.addSubtask} aria-label={t.addSubtask} className={`${input} min-w-0 flex-1 py-1.5`} />
+          <button className="rounded border px-3 py-1.5">+</button>
+        </form>
+      </div>
+      <div className="flex flex-col gap-1.5 border-t border-zinc-800 pt-3">
+        <h3 className="text-xs font-semibold text-zinc-400">{t.comments}</h3>
+        {coms.map((c) => (
+          <div key={c.id} className="rounded-lg bg-zinc-900 px-2.5 py-2">
+            <div className="flex items-center gap-2 text-xs text-zinc-500">
+              <span className="truncate">{members.find((m) => m.id === c.created_by)?.label ?? "—"} · {when(c.created_at)}</span>
+              {(mayDelete || c.created_by === userId) && <button type="button" aria-label={t.delete} onClick={() => start(() => deleteComment(projectId, c.id))} className="ml-auto px-1 text-red-600">×</button>}
+            </div>
+            <p className="whitespace-pre-wrap break-words">{c.body}</p>
+          </div>
+        ))}
+        <form action={addComment.bind(null, projectId, task.id)} className="flex flex-col gap-2">
+          <textarea name="body" required rows={2} placeholder={t.addComment} aria-label={t.addComment} className={input} />
+          <button className="self-start rounded border px-3 py-1.5">{t.addComment}</button>
+        </form>
       </div>
     </>
   );

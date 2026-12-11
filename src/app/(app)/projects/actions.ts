@@ -55,3 +55,31 @@ export async function deleteProjectTask(projectId: string, id: string) {
   await (await createClient()).from("project_tasks").delete().eq("id", id);
   redirect(`/projects/${projectId}`);
 }
+
+// Subtasks and comments stay on the page (no redirect), so the open task panel is not closed.
+export async function addSubtask(projectId: string, taskId: string, f: FormData) {
+  const title = text(f, "title");
+  if (title) await (await createClient()).from("project_subtasks").insert({ task_id: taskId, title });
+  revalidatePath(`/projects/${projectId}`);
+}
+
+export async function setSubtaskDone(projectId: string, id: string, done: boolean) {
+  await (await createClient()).from("project_subtasks").update({ done }).eq("id", id);
+  revalidatePath(`/projects/${projectId}`);
+}
+
+export async function deleteSubtask(projectId: string, id: string) {
+  await (await createClient()).from("project_subtasks").delete().eq("id", id);
+  revalidatePath(`/projects/${projectId}`);
+}
+
+export async function addComment(projectId: string, taskId: string, f: FormData) {
+  const body = text(f, "body");
+  if (body) await (await createClient()).from("project_comments").insert({ task_id: taskId, body });
+  revalidatePath(`/projects/${projectId}`);
+}
+
+export async function deleteComment(projectId: string, id: string) {
+  await (await createClient()).from("project_comments").delete().eq("id", id);
+  revalidatePath(`/projects/${projectId}`);
+}

@@ -84,14 +84,14 @@ def sql_as(user):
 HELPERS = """create function pg_temp.affected(stmt text) returns int language plpgsql as $f$
 declare n int; begin execute stmt; get diagnostics n = row_count; return n; exception when others then return -1; end $f$;
 """
-TABLES = "'companies','contacts','tags','contact_tags','interactions','deals','tasks','projects','project_tasks','quotes','quote_items','email_templates','automations'"
+TABLES = "'companies','contacts','tags','contact_tags','interactions','deals','tasks','projects','project_tasks','project_subtasks','project_comments','quotes','quote_items','email_templates','automations'"
 
 # One entry per scenario. <<AS_A>>, <<AS_B>>, <<AS_M>> switch user; <<ORG_A>>, <<ORG_B>> are organization ids.
 # A and B own separate organizations, M is a member (staff) of A's. The block ends in `raise exception 'SCENARIO_OK'` (rolls back).
 SCENARIOS = {}
 
 SCENARIOS["another organization sees, changes and deletes nothing"] = """
-declare t text; n int; k uuid; c uuid; d uuid; qt uuid; tg uuid; pr uuid;
+declare t text; n int; k uuid; c uuid; d uuid; qt uuid; tg uuid; pr uuid; pt uuid;
 begin
   <<AS_A>>
   insert into public.companies (name) values ('Co A') returning id into c;
@@ -102,7 +102,9 @@ begin
   insert into public.deals (title) values ('Deal A') returning id into d;
   insert into public.tasks (title, due_date) values ('Task A', '2030-01-01');
   insert into public.projects (name) values ('Project A') returning id into pr;
-  insert into public.project_tasks (project_id, title) values (pr, 'PT A');
+  insert into public.project_tasks (project_id, title) values (pr, 'PT A') returning id into pt;
+  insert into public.project_subtasks (task_id, title) values (pt, 'Sub A');
+  insert into public.project_comments (task_id, body) values (pt, 'Comment A');
   insert into public.quotes (deal_id, contact_id) values (d, k) returning id into qt;
   insert into public.quote_items (quote_id, description) values (qt, 'Line');
   insert into public.email_templates (name, body, subject) values ('T', 'b', 's');
@@ -119,6 +121,7 @@ begin
   assert pg_temp.affected(format('insert into public.tasks (title, due_date, contact_id) values (''x'', ''2030-01-01'', %L)', k)) = -1, 'B can link A''s contact';
   assert pg_temp.affected(format('insert into public.quotes (deal_id) values (%L)', d)) = -1, 'B can link A''s deal';
   assert pg_temp.affected(format('insert into public.project_tasks (project_id, title) values (%L, ''x'')', pr)) = -1, 'B can add a task to A''s project';
+  assert pg_temp.affected(format('insert into public.project_comments (task_id, body) values (%L, ''x'')', pt)) = -1, 'B can comment on A''s task';
   assert (select count(*) from public.organizations) = 1, 'B sees another organization';
   reset role;
   set local role anon;
@@ -252,13 +255,15 @@ end"""
 
 
 SCENARIOS["restore: owner only, empty organization only, numbers kept"] = """
-declare y text := to_char(current_date, 'YYYY'); bk jsonb := '{}'; t text; r jsonb; res jsonb; k uuid; q1 uuid; s text; pr uuid;
+declare y text := to_char(current_date, 'YYYY'); bk jsonb := '{}'; t text; r jsonb; res jsonb; k uuid; q1 uuid; s text; pr uuid; pt uuid;
 begin
   <<AS_A>>
   insert into public.contacts (full_name, email) values ('Ana', 'ana@a.pt') returning id into k;
   insert into public.interactions (contact_id, body) values (k, 'note');
   insert into public.projects (name) values ('Site') returning id into pr;
-  insert into public.project_tasks (project_id, title, assignee_id) values (pr, 'Build', '<<M>>');
+  insert into public.project_tasks (project_id, title, assignee_id) values (pr, 'Build', '<<M>>') returning id into pt;
+  insert into public.project_subtasks (task_id, title) values (pt, 'Wire it');
+  insert into public.project_comments (task_id, body) values (pt, 'Looks good');
   insert into public.quotes (contact_id) values (k) returning id into q1;
   insert into public.quote_items (quote_id, description, unit_price) values (q1, 'Site', 100);
   insert into public.quotes default values;
@@ -287,6 +292,8 @@ begin
   assert (select count(*) from public.quote_items where quote_id = q1) = 1, 'sent quote lost its line';
   assert (select created_by from public.interactions limit 1) is null, 'created_by kept';
   assert (res ->> 'projects')::int = 1 and (res ->> 'project_tasks')::int = 1, 'projects not restored ' || res::text;
+  assert (res ->> 'project_subtasks')::int = 1 and (res ->> 'project_comments')::int = 1, 'subtasks or comments not restored ' || res::text;
+  assert (select created_by from public.project_comments limit 1) is null, 'comment author kept';
   assert (select assignee_id from public.project_tasks limit 1) is null, 'assignee kept';
   assert (select nif from public.organizations) = '123456789', 'company details not restored';
   insert into public.quotes default values returning number into s;
@@ -367,6 +374,35 @@ begin
   assert (select company_id from public.projects) is null, 'project kept a deleted company';
   delete from public.projects;
   assert (select count(*) from public.project_tasks) = 0, 'tasks outlived their project';
+  reset role;
+  raise exception 'SCENARIO_OK';
+end"""
+
+SCENARIOS["subtasks and comments: staff edit, comments only removable by author or owner"] = """
+declare pr uuid; pt uuid; ca uuid; st uuid;
+begin
+  <<AS_A>>
+  insert into public.projects (name) values ('Site') returning id into pr;
+  insert into public.project_tasks (project_id, title) values (pr, 'Design') returning id into pt;
+  insert into public.project_comments (task_id, body) values (pt, 'from owner') returning id into ca;
+  reset role;
+  <<AS_M>>
+  insert into public.project_subtasks (task_id, title) values (pt, 'check') returning id into st;
+  assert pg_temp.affected(format('update public.project_subtasks set done = true where id = %L', st)) = 1, 'staff cannot tick a subtask';
+  assert pg_temp.affected(format('delete from public.project_comments where id = %L', ca)) = 0, 'staff can delete the owner''s comment';
+  insert into public.project_comments (task_id, body) values (pt, 'from staff');
+  assert (select count(*) from public.project_comments) = 2, 'staff cannot comment';
+  assert pg_temp.affected(format('update public.project_comments set body = ''edited'' where id = %L', ca)) = 0, 'comments can be edited';
+  assert pg_temp.affected('delete from public.project_comments where created_by = auth.uid()') = 1, 'staff cannot delete their own comment';
+  assert pg_temp.affected(format('delete from public.project_subtasks where id = %L', st)) = 1, 'staff cannot remove a subtask';
+  insert into public.project_comments (task_id, body) values (pt, 'again from staff');
+  reset role;
+  <<AS_A>>
+  assert pg_temp.affected('delete from public.project_comments') = 2, 'owner cannot delete comments';
+  insert into public.project_subtasks (task_id, title) values (pt, 'x');
+  insert into public.project_comments (task_id, body) values (pt, 'y');
+  delete from public.project_tasks;
+  assert (select count(*) from public.project_subtasks) + (select count(*) from public.project_comments) = 0, 'subtasks or comments outlived the task';
   reset role;
   raise exception 'SCENARIO_OK';
 end"""
