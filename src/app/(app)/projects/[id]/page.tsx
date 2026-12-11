@@ -20,7 +20,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   if (!p) notFound();
   const { data: { user } } = await supabase.auth.getUser();
   const [tasks, companies, deals, mayDelete] = await Promise.all([
-    allRows<PTask>((a, b) => supabase.from("project_tasks").select("id,title,description,status,priority,due_date,assignee_id,project_subtasks(id,title,done,created_at),project_comments(id,body,created_by,created_at)").eq("project_id", id).order("created_at").order("id").range(a, b)),
+    allRows<PTask>((a, b) => supabase.from("project_tasks").select("id,title,description,status,priority,due_date,assignee_id,project_subtasks(id,title,done,created_at),project_comments(id,body,created_by,created_at)").eq("project_id", id).order("position").order("id").range(a, b)),
     allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b)),
     allRows((a, b) => supabase.from("deals").select("id,title").order("title").order("id").range(a, b)),
     canDelete(supabase),

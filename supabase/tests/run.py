@@ -361,11 +361,13 @@ begin
   insert into public.project_tasks (project_id, title, assignee_id) values (pr, 'Design', '<<M>>') returning id into pt;
   assert pg_temp.affected(format('insert into public.projects (name, internal, company_id) values (''Own'', true, %L)', c)) = -1, 'an internal project got a client company';
   assert pg_temp.affected('insert into public.projects (name, internal) values (''Own'', true)') = 1, 'cannot create an internal project';
+  insert into public.project_tasks (project_id, title) values (pr, 'second');
+  assert (select position from public.project_tasks where title = 'second') > (select position from public.project_tasks where id = pt), 'new tasks do not go to the end';
   assert pg_temp.affected(format('insert into public.project_tasks (project_id, title, assignee_id) values (%L, ''x'', %L)', pr, '<<B>>')) = -1, 'assigned to someone outside the organization';
   assert pg_temp.affected(format('update public.project_tasks set status = ''bogus'' where id = %L', pt)) = -1, 'bad status accepted';
   reset role;
   <<AS_M>>
-  assert (select count(*) from public.project_tasks) = 1, 'staff cannot read project tasks';
+  assert (select count(*) from public.project_tasks) = 2, 'staff cannot read project tasks';
   assert pg_temp.affected(format('update public.project_tasks set status = ''in_review'' where id = %L', pt)) = 1, 'staff cannot move a task';
   assert pg_temp.affected(format('insert into public.project_tasks (project_id, title) values (%L, ''m task'')', pr)) = 1, 'staff cannot add a task';
   assert pg_temp.affected('delete from public.project_tasks') = 0, 'staff can delete tasks';

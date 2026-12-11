@@ -35,6 +35,7 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, 
   const [pending, start] = useTransition();
   const [error, setError] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
   const open = tasks.find((k) => k.id === openId);
   const who = (id: string | null) => members.find((m) => m.id === id)?.label;
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
@@ -43,8 +44,8 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, 
   const subs = (k: PTask) => k.project_subtasks ?? [];
   const coms = (k: PTask) => k.project_comments ?? [];
 
-  function move(id: string, status: Status) {
-    start(async () => setError((await moveProjectTask(projectId, id, status)).error));
+  function move(id: string, status: Status, beforeId: string | null = null) {
+    start(async () => setError((await moveProjectTask(projectId, id, status, beforeId)).error));
   }
 
   return (
@@ -55,15 +56,18 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, 
           const list = tasks.filter((k) => k.status === status);
           return (
             <section key={status} aria-label={t[`ps_${status}`]} onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => { const id = e.dataTransfer.getData("text/plain"); if (id) move(id, status); }}
+              onDrop={(e) => { const id = e.dataTransfer.getData("text/plain"); setOverId(null); if (id) move(id, status); }}
               className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-2">
               <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold">
                 <span className={`size-2 rounded-full ${STATUS_DOT[status]}`} aria-hidden />{t[`ps_${status}`]}
                 <span className="ml-auto text-xs font-normal text-zinc-500">{list.length}</span>
               </h2>
               <ul className="flex min-h-8 flex-col gap-1.5">
-                {list.map((k) => (
-                  <li key={k.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", k.id)} className="cursor-grab rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-sm hover:border-zinc-600">
+                {list.map((k, i) => (
+                  <li key={k.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", k.id)}
+                    onDragOver={(e) => { e.preventDefault(); setOverId(k.id); }} onDragLeave={() => setOverId(null)}
+                    onDrop={(e) => { e.stopPropagation(); const id = e.dataTransfer.getData("text/plain"); setOverId(null); if (id && id !== k.id) move(id, status, k.id); }}
+                    className={`${overId === k.id ? "border-t-accent " : ""}cursor-grab rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-sm hover:border-zinc-600`}>
                     <button type="button" onClick={() => setOpenId(k.id)} className="block w-full text-left">
                       <div className="flex items-start gap-2">
                         <span className={`mt-1.5 size-2 shrink-0 rounded-full ${PRIORITY_DOT[k.priority]}`} title={t[`pr_${k.priority}`]} />
@@ -78,10 +82,14 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, 
                         </div>
                       )}
                     </button>
-                    <select aria-label={`${t.moveTo}: ${k.title}`} value={k.status} onChange={(e) => move(k.id, e.target.value as Status)}
-                      className="-ml-1 mt-1 w-full rounded border border-transparent bg-transparent px-1 py-0 text-[11px] text-zinc-500 hover:border-zinc-700">
-                      {STATUSES.map((s) => <option key={s} value={s}>{t[`ps_${s}`]}</option>)}
-                    </select>
+                    <div className="mt-1 flex items-center gap-1">
+                      <select aria-label={`${t.moveTo}: ${k.title}`} value={k.status} onChange={(e) => move(k.id, e.target.value as Status)}
+                      className="-ml-1 min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0 text-[11px] text-zinc-500 hover:border-zinc-700">
+                        {STATUSES.map((s) => <option key={s} value={s}>{t[`ps_${s}`]}</option>)}
+                      </select>
+                      <button type="button" disabled={i === 0} aria-label={`${t.moveUp}: ${k.title}`} onClick={() => move(k.id, status, list[i - 1].id)} className="rounded px-1.5 text-zinc-500 hover:bg-zinc-800 disabled:opacity-30">↑</button>
+                      <button type="button" disabled={i === list.length - 1} aria-label={`${t.moveDown}: ${k.title}`} onClick={() => move(k.id, status, list[i + 2]?.id ?? null)} className="rounded px-1.5 text-zinc-500 hover:bg-zinc-800 disabled:opacity-30">↓</button>
+                    </div>
                   </li>
                 ))}
               </ul>
