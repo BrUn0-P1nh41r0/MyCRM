@@ -53,6 +53,8 @@ Rules are managed in `/automations`; the only action is creating a task, which s
 
 ## Quotes move the deal
 
+A quote belongs to a company (required; the contact is optional) and a deal has at most one quote (unique index `quotes_one_per_deal`, migration `0015`), so the deal's stage can follow its quote without ambiguity. A deal without a company cannot get a quote until it has one. Deleting a company still clears the link on its quotes (so erasure works), which the app then asks you to fix when you edit the quote.
+
 When a quote linked to a deal changes status, the deal follows: sent (by email or "mark as sent") moves Lead, Contacted, Discovery call or Negotiation to Proposal sent; accepted moves open or lost deals to Won; rejected moves open deals to Lost (reason "Orçamento rejeitado"); back to draft moves Proposal sent, Won or Lost to Negotiation. Deals already in production or delivered are never pulled back, and a rejection never closes a won deal. The move goes through the same code as dragging a card, so automations for the new stage run too. Rules: `stageAfterQuote` in `src/lib/pipeline.ts`.
 
 ## Staff accounts

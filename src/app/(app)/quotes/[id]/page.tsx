@@ -44,7 +44,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         <h1 className="text-2xl font-semibold">{t.quote} {q.number}</h1>
         <span className="rounded bg-zinc-100 px-2 py-1 text-sm dark:bg-zinc-800">{tr[q.status]}</span>
       </div>
-      {error && <p className="text-sm text-red-600">{t.quoteNotOk}</p>}
+      {error && <p className="text-sm text-red-600">{error === "company" ? t.quoteNeedsCompany : t.quoteNotOk}</p>}
       {mailMsg && <p className={`text-sm ${mail === "sent" ? "text-green-700" : "text-red-600"}`}>{mailMsg}</p>}
       {locked && <p className="rounded border border-zinc-300 p-3 text-sm dark:border-zinc-700">{t.quoteLocked}</p>}
       {incomplete && <p className="rounded border border-amber-400 p-3 text-sm">{t.settingsIncomplete} <Link href="/settings" className="underline">{t.settings}</Link></p>}
@@ -63,7 +63,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         </form>
       ) : <p className="text-sm text-zinc-500">{t.mailNotConnected} <Link href="/settings" className="underline">{t.settings}</Link></p>}
       {!locked && <form action={updateQuote.bind(null, id)} className="grid grid-cols-2 gap-2">
-        <select name="company_id" defaultValue={q.company_id ?? ""} className={input}><option value="">{t.company}: {t.none}</option>{companies?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <select name="company_id" required defaultValue={q.company_id ?? ""} aria-label={t.company} className={input}><option value="">{t.company}</option>{companies?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         <select name="contact_id" defaultValue={q.contact_id ?? ""} className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>
         <input name="issue_date" type="date" required defaultValue={q.issue_date} aria-label={t.issueDate} className={input} />
         <input name="valid_until" type="date" defaultValue={q.valid_until ?? ""} aria-label={t.validUntil} className={input} />
