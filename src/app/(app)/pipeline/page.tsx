@@ -2,6 +2,7 @@ import { getLocale, getT } from "@/i18n";
 import { summarize, type Stage } from "@/lib/pipeline";
 import { createClient } from "@/lib/supabase/server";
 import { createDeal } from "../actions";
+import { AutoRefresh } from "../auto-refresh";
 import { Board } from "./board";
 import { allRows } from "@/lib/paged";
 import { Tile } from "../tile";
@@ -26,6 +27,7 @@ export default async function Pipeline() {
 
   return (
     <div className="flex flex-col gap-6">
+      <AutoRefresh />
       <h1 className="text-2xl font-semibold">{t.pipeline}</h1>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile label={t.openDeals} value={String(s.openCount)} />

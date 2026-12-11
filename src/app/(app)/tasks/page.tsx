@@ -3,6 +3,7 @@ import { todayLisbon } from "@/lib/calendar";
 import { runStale } from "@/lib/automations-run";
 import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
+import { AutoRefresh } from "../auto-refresh";
 import { createTask } from "../actions";
 import { TaskRow, type TaskItem } from "./task-row";
 import { allRows } from "@/lib/paged";
@@ -37,6 +38,7 @@ export default async function Tasks() {
 
   return (
     <div className="flex flex-col gap-6">
+      <AutoRefresh />
       <h1 className="text-2xl font-semibold">{t.tasks}</h1>
       <form action={createTask} className="grid grid-cols-2 gap-2">
         <h2 className="col-span-2 font-semibold">{t.newTask}</h2>

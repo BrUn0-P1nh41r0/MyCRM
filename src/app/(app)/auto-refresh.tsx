@@ -16,7 +16,7 @@ export function AutoRefresh({ seconds = 5 }: { seconds?: number }) {
     const id = setInterval(() => {
       const el = document.activeElement;
       const typing = el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
-      if (document.visibilityState === "visible" && !dragging && !typing && !document.querySelector("dialog[open], details[open]")) router.refresh();
+      if (document.visibilityState === "visible" && !dragging && !typing && !document.querySelector("dialog[open], details[open], [role=dialog]")) router.refresh();
     }, seconds * 1000);
     return () => { clearInterval(id); document.removeEventListener("dragstart", down); document.removeEventListener("dragend", up); document.removeEventListener("drop", up); };
   }, [router, seconds]);
