@@ -407,6 +407,21 @@ begin
   raise exception 'SCENARIO_OK';
 end"""
 
+SCENARIOS["API tokens: unreachable for logged-in users, owner included"] = """
+begin
+  <<AS_A>>
+  assert pg_temp.affected('select count(*) from public.api_tokens') = -1, 'owner can read tokens through the normal API';
+  assert pg_temp.affected(format('insert into public.api_tokens (organization_id, user_id, name, token_hash) values (%L, %L, ''x'', ''h'')', '<<ORG_A>>', '<<M>>')) = -1, 'owner can create tokens through the normal API';
+  reset role;
+  <<AS_M>>
+  assert pg_temp.affected('select count(*) from public.api_tokens') = -1, 'staff can read tokens';
+  reset role;
+  set local role anon;
+  assert pg_temp.affected('select count(*) from public.api_tokens') = -1, 'signed-out visitors can read tokens';
+  reset role;
+  raise exception 'SCENARIO_OK';
+end"""
+
 def main():
     org_a, org_b = setup()
     failed = 0
