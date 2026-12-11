@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { hashToken, newToken } from "@/lib/api-token";
 import { adminClient, adminConfigured } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,4 +49,24 @@ export async function changePassword(f: FormData) {
   if (password.length < 8) redirect("/settings?staff=invalid");
   const { error } = await (await createClient()).auth.updateUser({ password });
   redirect(`/settings?staff=${error ? "error" : "pwchanged"}`);
+}
+
+// Tokens act as a staff member (never the owner), so they can create and edit but not delete. The token is shown once and only its hash is kept.
+export async function createApiToken(_: unknown, f: FormData): Promise<{ token?: string; error?: boolean }> {
+  const { org } = await ownerOrg();
+  const userId = String(f.get("user_id") ?? "");
+  const name = String(f.get("name") ?? "").trim().slice(0, 80);
+  const { data: m } = await adminClient().from("memberships").select("role").eq("organization_id", org).eq("user_id", userId).maybeSingle();
+  if (!name || m?.role !== "member") return { error: true };
+  const token = newToken();
+  const { error } = await adminClient().from("api_tokens").insert({ organization_id: org, user_id: userId, name, token_hash: hashToken(token) });
+  if (error) return { error: true };
+  revalidatePath("/settings");
+  return { token };
+}
+
+export async function revokeApiToken(id: string) {
+  const { org } = await ownerOrg();
+  await adminClient().from("api_tokens").delete().eq("id", id).eq("organization_id", org);
+  revalidatePath("/settings");
 }

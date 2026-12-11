@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { adminClient, adminConfigured } from "@/lib/supabase/admin";
 import { createTemplate, deleteTemplate, disconnectMail, syncNow } from "../mail-actions";
 import { restoreBackup, saveSettings } from "./actions";
+import { ApiTokens } from "./api-tokens";
 import { changePassword, createStaff, removeStaff } from "./staff-actions";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
@@ -25,6 +26,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const team = isOwner && adminConfigured()
     ? await Promise.all((members ?? []).map(async (m) => ({ ...m, email: (await adminClient().auth.admin.getUserById(m.user_id)).data.user?.email ?? m.user_id })))
     : [];
+  const { data: tokenRows } = isOwner && adminConfigured()
+    ? await adminClient().from("api_tokens").select("id,name,user_id,created_at,last_used_at").eq("organization_id", o?.id ?? "").order("created_at")
+    : { data: [] };
   const staffMsg = staff ? tr[`staff_${staff}`] : null;
   const mailMsg = mail === "connected" ? t.mailConnected : mail === "disconnected" ? t.mailDisconnected : mail === "reconnect" ? t.mailReconnect : mail === "notConnected" ? t.mailNotConnected : mail ? t.mailError : null;
   return (
@@ -101,6 +105,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <p className="text-sm text-zinc-500">{t.staffHint}</p>
         </>
       ) : <p className="text-sm text-zinc-500">{t.staffNotConfigured}</p>)}
+      {isOwner && adminConfigured() && <>
+        <h2 className="mt-6 text-xl font-semibold">{t.apiTokens}</h2>
+        <ApiTokens t={tr} staff={team.filter((m) => m.role === "member").map((m) => ({ id: m.user_id, email: m.email }))}
+          tokens={(tokenRows ?? []).map((k) => ({ id: k.id, name: k.name, who: team.find((m) => m.user_id === k.user_id)?.email ?? "", created_at: k.created_at, last_used_at: k.last_used_at }))} />
+      </>}
       <form action={changePassword} className="grid grid-cols-2 gap-2">
         <input name="password" type="password" required minLength={8} placeholder={t.newPassword} aria-label={t.newPassword} autoComplete="new-password" className={input} />
         <button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.changePassword}</button>
