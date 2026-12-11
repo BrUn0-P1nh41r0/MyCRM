@@ -160,6 +160,14 @@ async function setStage(id: string, stage: Stage, reason: string | null) {
   return {};
 }
 
+// Stages this user keeps hidden on their pipeline board (saved on their profile).
+export async function setHiddenStages(stages: string[]) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  await supabase.from("profiles").update({ pipeline_hidden: stages.filter((s) => (STAGES as readonly string[]).includes(s)) }).eq("id", user.id);
+}
+
 export async function moveDeal(id: string, stage: Stage, reason: string | null) {
   return setStage(id, stage, reason);
 }

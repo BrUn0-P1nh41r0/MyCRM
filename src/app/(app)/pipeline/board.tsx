@@ -3,17 +3,21 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { STAGE_DOT, STAGES, type Stage } from "@/lib/pipeline";
-import { moveDeal } from "../actions";
+import { moveDeal, setHiddenStages } from "../actions";
 
 export type BoardDeal = {
   id: string; title: string; stage: Stage; value_once: number; value_monthly: number; party: string;
 };
 
-export function Board({ deals, t, locale }: { deals: BoardDeal[]; t: Record<string, string>; locale: string }) {
+export function Board({ deals, t, locale, initialHidden }: { deals: BoardDeal[]; t: Record<string, string>; locale: string; initialHidden: Stage[] }) {
   const [pending, start] = useTransition();
   const [lostFor, setLostFor] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState(false);
+  // Stages hidden by this user (saved on their profile). Hidden stages keep working through the "move to" selector.
+  const [hidden, setHidden] = useState(initialHidden);
+  const save = (next: Stage[]) => { setHidden(next); void setHiddenStages(next); };
+  const toggle = (stage: Stage) => save(hidden.includes(stage) ? hidden.filter((x) => x !== stage) : [...hidden, stage]);
   const eur = (n: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
 
   function move(id: string, stage: Stage, lostReason: string | null = null) {
@@ -26,8 +30,21 @@ export function Board({ deals, t, locale }: { deals: BoardDeal[]; t: Record<stri
 
   return (
     <>
-      <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 ${pending ? "opacity-60" : ""}`}>
+      <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={t.showStages}>
         {STAGES.map((stage) => {
+          const off = hidden.includes(stage);
+          return (
+            <button key={stage} type="button" aria-pressed={!off} onClick={() => toggle(stage)}
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${off ? "border-zinc-800 text-zinc-500 line-through" : "border-zinc-600 text-zinc-200"}`}>
+              <span className={`size-2 rounded-full ${off ? "bg-zinc-700" : STAGE_DOT[stage]}`} aria-hidden />
+              {t[stage]} <span className="text-zinc-500">{deals.filter((d) => d.stage === stage).length}</span>
+            </button>
+          );
+        })}
+        {hidden.length > 0 && <button type="button" onClick={() => save([])} className="px-2 py-1 text-xs text-accent hover:underline">{t.showAll}</button>}
+      </div>
+      <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 ${pending ? "opacity-60" : ""}`}>
+        {STAGES.filter((s) => !hidden.includes(s)).map((stage) => {
           const list = deals.filter((d) => d.stage === stage);
           return (
             <section
