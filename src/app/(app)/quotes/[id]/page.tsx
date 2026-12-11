@@ -15,7 +15,7 @@ const btn = "rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-7
 export default async function QuotePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; mail?: string }> }) {
   const [{ id }, { error, mail }, t] = await Promise.all([params, searchParams, getT()]);
   const supabase = await createClient();
-  const { data: q } = await supabase.from("quotes").select("*, contacts(email)").eq("id", id).maybeSingle();
+  const { data: q } = await supabase.from("quotes").select("*, contacts(email), companies(email), deals(contact_id, contacts(email))").eq("id", id).maybeSingle();
   if (!q) notFound();
   const [conn, mayDelete] = await Promise.all([getConnection(supabase), canDelete(supabase)]);
   const [{ data: items }, contacts, companies, { data: org }] = await Promise.all([
@@ -28,7 +28,9 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const lines = (items ?? []).map((i) => ({ ...i, quantity: Number(i.quantity), unit_price: Number(i.unit_price), discount_pct: Number(i.discount_pct), vat_rate: Number(i.vat_rate) }));
   const tot = quoteTotals(lines);
   const money = (c: number) => eur(c, q.language);
-  const email = (q.contacts as { email: string | null } | null)?.email ?? "";
+  // Same fallback as the PDF/email loader: own contact, then the deal's contact, then the company's address.
+  const deal = q.deals as { contact_id: string | null; contacts: { email: string | null } | null } | null;
+  const email = (q.contacts as { email: string | null } | null)?.email ?? deal?.contacts?.email ?? (q.companies as { email: string | null } | null)?.email ?? "";
   const mailto = `mailto:${email}?subject=${encodeURIComponent(`${t.quote} ${q.number}`)}&body=${encodeURIComponent(`${t.quote} ${q.number}: ${money(tot.total)}`)}`;
   const pt = q.language !== "en";
   const toDefault = email || "";
@@ -64,7 +66,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
       ) : <p className="text-sm text-zinc-500">{t.mailNotConnected} <Link href="/settings" className="underline">{t.settings}</Link></p>}
       {!locked && <form action={updateQuote.bind(null, id)} className="grid grid-cols-2 gap-2">
         <select name="company_id" required defaultValue={q.company_id ?? ""} aria-label={t.company} className={input}><option value="">{t.company}</option>{companies?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-        <select name="contact_id" defaultValue={q.contact_id ?? ""} className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>
+        <select name="contact_id" defaultValue={q.contact_id ?? deal?.contact_id ?? ""} className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>
         <input name="issue_date" type="date" required defaultValue={q.issue_date} aria-label={t.issueDate} className={input} />
         <input name="valid_until" type="date" defaultValue={q.valid_until ?? ""} aria-label={t.validUntil} className={input} />
         <select name="language" defaultValue={q.language} aria-label={t.language} className={`${input} col-span-2`}><option value="pt-PT">Português</option><option value="en">English</option></select>
