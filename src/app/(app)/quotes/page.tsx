@@ -18,9 +18,9 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<{
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{t.quotes}</h1>
-      {error && <p className="text-sm text-red-600">{t.quoteNotOk}</p>}
+      {error && <p className="text-sm text-red-600">{error === "company" ? t.quoteNeedsCompany : t.quoteNotOk}</p>}
       <form action={createQuote} className="grid grid-cols-2 gap-2">
-        <select name="company_id" className={input}><option value="">{t.company}: {t.none}</option>{companies?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <select name="company_id" required aria-label={t.company} className={input}><option value="">{t.company}</option>{companies?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         <select name="contact_id" className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>
         <select name="language" aria-label={t.language} className={input}><option value="pt-PT">Português</option><option value="en">English</option></select>
         <input name="valid_until" type="date" aria-label={t.validUntil} className={input} />

@@ -306,6 +306,23 @@ begin
 end"""
 
 
+SCENARIOS["a deal has at most one quote"] = """
+declare d uuid; q1 uuid;
+begin
+  <<AS_A>>
+  insert into public.deals (title) values ('D') returning id into d;
+  insert into public.quotes (deal_id) values (d) returning id into q1;
+  assert pg_temp.affected(format('insert into public.quotes (deal_id) values (%L)', d)) = -1, 'a second quote on one deal was accepted';
+  assert pg_temp.affected('insert into public.quotes default values') = 1, 'quotes without a deal are limited';
+  assert pg_temp.affected('insert into public.quotes default values') = 1, 'a second quote without a deal is refused';
+  update public.quotes set status = 'sent', sent_at = now() where id = q1;
+  assert pg_temp.affected(format('update public.quotes set deal_id = null where id = %L', q1)) = 1, 'a sent quote cannot be unlinked';
+  assert pg_temp.affected(format('insert into public.quotes (deal_id) values (%L)', d)) = 1, 'the deal stayed blocked after unlinking';
+  reset role;
+  raise exception 'SCENARIO_OK';
+end"""
+
+
 def main():
     org_a, org_b = setup()
     failed = 0

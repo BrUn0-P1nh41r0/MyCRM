@@ -26,7 +26,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{d.title}</h1>
-      {error && <p className="text-sm text-red-600">{t.lostReasonRequired}</p>}
+      {error && <p className="text-sm text-red-600">{error === "company" ? t.quoteNeedsCompany : t.lostReasonRequired}</p>}
       <form action={updateDeal.bind(null, id)} className="grid grid-cols-2 gap-2">
         <input name="title" required defaultValue={d.title} aria-label={t.dealTitle} className={`${input} col-span-2`} />
         <input name="value_once" inputMode="decimal" defaultValue={d.value_once} aria-label={t.valueOnce} className={input} />
@@ -41,7 +41,9 @@ export default async function DealPage({ params, searchParams }: { params: Promi
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">{t.quoteFromDeal}</h2>
         <ul>{quotes?.map((q) => <li key={q.id}><Link href={`/quotes/${q.id}`} className="underline">{q.number}</Link> <span className="text-sm text-zinc-500">{tr[q.status]}</span></li>)}</ul>
-        <form action={createQuote}><input type="hidden" name="deal_id" value={id} /><button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.createQuote}</button></form>
+        {!quotes?.length && (d.company_id
+          ? <form action={createQuote}><input type="hidden" name="deal_id" value={id} /><button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.createQuote}</button></form>
+          : <p className="text-sm text-zinc-500">{t.quoteNeedsCompany}</p>)}
       </section>
       {mayDelete && <form action={deleteDeal.bind(null, id)}><button className="rounded border border-red-600 px-3 py-2 text-red-600">{t.delete}</button></form>}
     </div>

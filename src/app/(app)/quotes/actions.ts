@@ -21,6 +21,11 @@ export async function createQuote(f: FormData) {
   let company_id = text(f, "company_id");
   const deal = deal_id ? (await supabase.from("deals").select("title,value_once,contact_id,company_id").eq("id", deal_id).maybeSingle()).data : null;
   if (deal) { contact_id ??= deal.contact_id; company_id ??= deal.company_id; }
+  if (deal) { // one quote per deal: open the existing one instead of making a second
+    const { data: have } = await supabase.from("quotes").select("id").eq("deal_id", deal_id!).maybeSingle();
+    if (have) redirect(`/quotes/${have.id}`);
+  }
+  if (!company_id) redirect(deal ? `/deals/${deal_id}?error=company` : "/quotes?error=company"); // a quote belongs to a company
   const { data, error } = await supabase.from("quotes")
     .insert({ deal_id: deal ? deal_id : null, contact_id, company_id, language: lang(f), valid_until: text(f, "valid_until") })
     .select("id").single();
@@ -32,6 +37,7 @@ export async function createQuote(f: FormData) {
 }
 
 export async function updateQuote(id: string, f: FormData) {
+  if (!text(f, "company_id")) redirect(`/quotes/${id}?error=company`);
   const { error } = await (await createClient()).from("quotes").update({
     language: lang(f), valid_until: text(f, "valid_until"), issue_date: text(f, "issue_date") ?? undefined,
     contact_id: text(f, "contact_id"), company_id: text(f, "company_id"), notes: text(f, "notes"),
