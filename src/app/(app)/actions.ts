@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cleanNif, isValidNif } from "@/lib/nif";
 import { parseContactsCsv } from "@/lib/csv";
-import { STAGES, WON_STAGES, type Stage } from "@/lib/pipeline";
+import { applyStage } from "@/lib/deal-stage";
+import { STAGES, type Stage } from "@/lib/pipeline";
 import { runEnter } from "@/lib/automations-run";
 import { createClient } from "@/lib/supabase/server";
 import { allRows } from "@/lib/paged";
@@ -143,21 +144,8 @@ export async function createDeal(f: FormData) {
   redirect(`/deals/${data.id}`);
 }
 
-// Single place that changes a deal's stage, so closed_at and lost_reason stay consistent.
 async function setStage(id: string, stage: Stage, reason: string | null) {
-  if (!STAGES.includes(stage)) return { error: "invalid" as const };
-  if (stage === "lost" && !reason?.trim()) return { error: "lostReasonRequired" as const };
-  const supabase = await createClient();
-  const { data: cur } = await supabase.from("deals").select("stage,closed_at").eq("id", id).single();
-  // Won date survives won -> in production -> delivered, so reports can date a win; anything else stamps or clears it.
-  const wasWon = !!cur && WON_STAGES.includes(cur.stage as Stage);
-  const closed_at = stage === "lost" ? new Date().toISOString() : WON_STAGES.includes(stage) ? (wasWon && cur.closed_at) || new Date().toISOString() : null;
-  const { error } = await supabase.from("deals").update({ stage, lost_reason: stage === "lost" ? reason!.trim() : null, closed_at }).eq("id", id);
-  if (error) return { error: "invalid" as const };
-  if (cur?.stage !== stage) await runEnter(supabase, id).catch(() => {});
-  revalidatePath("/pipeline");
-  revalidatePath(`/deals/${id}`);
-  return {};
+  return applyStage(await createClient(), id, stage, reason);
 }
 
 // Stages this user keeps hidden on their pipeline board (saved on their profile).

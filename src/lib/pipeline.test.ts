@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { summarize } from "./pipeline.ts";
+import { summarize, stageAfterQuote } from "./pipeline.ts";
 
 test("summarize splits open and won deals and weights the forecast", () => {
   const s = summarize([
@@ -15,4 +15,20 @@ test("summarize splits open and won deals and weights the forecast", () => {
   assert.equal(s.weightedMonthly, 10);
   assert.equal(s.wonOnce, 2000);
   assert.equal(s.wonMonthly, 30);
+});
+
+test("quote status moves the deal", () => {
+  assert.equal(stageAfterQuote("sent", "lead"), "proposal_sent");
+  assert.equal(stageAfterQuote("sent", "discovery_call"), "proposal_sent");
+  assert.equal(stageAfterQuote("sent", "negotiation"), "proposal_sent");
+  assert.equal(stageAfterQuote("sent", "won"), null);
+  assert.equal(stageAfterQuote("accepted", "proposal_sent"), "won");
+  assert.equal(stageAfterQuote("accepted", "lost"), "won");
+  assert.equal(stageAfterQuote("accepted", "in_production"), null);
+  assert.equal(stageAfterQuote("rejected", "proposal_sent"), "lost");
+  assert.equal(stageAfterQuote("rejected", "won"), null); // another quote of the deal was accepted
+  assert.equal(stageAfterQuote("draft", "proposal_sent"), "negotiation");
+  assert.equal(stageAfterQuote("draft", "won"), "negotiation");
+  assert.equal(stageAfterQuote("draft", "lead"), null);
+  assert.equal(stageAfterQuote("draft", "delivered"), null);
 });

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { revokeToken, sendMail } from "@/lib/gmail";
 import { decrypt } from "@/lib/crypto";
 import { accessFor, getConnection, logEmail, syncMailbox } from "@/lib/mail";
+import { dealFollowsQuote } from "@/lib/deal-stage";
 import { loadQuote } from "@/lib/quote-data";
 import { renderQuotePdf } from "@/lib/quote-pdf";
 import { createClient } from "@/lib/supabase/server";
@@ -61,7 +62,8 @@ export async function sendQuoteEmail(id: string, f: FormData) {
   const contactId = q!.contactId ?? (await contactIdFor(supabase, to));
   if (contactId) await logEmail(supabase, conn!.organization_id, contactId, { direction: "out", subject, body, external_id: sentId });
   // Only a draft becomes "sent": re-sending an accepted or rejected quote must not wipe its answer.
-  await supabase.from("quotes").update({ status: "sent", sent_at: new Date().toISOString(), responded_at: null }).eq("id", id).eq("status", "draft");
+  const { data: sent } = await supabase.from("quotes").update({ status: "sent", sent_at: new Date().toISOString(), responded_at: null }).eq("id", id).eq("status", "draft").select("id");
+  if (sent?.length) await dealFollowsQuote(supabase, id, "sent");
   revalidatePath(`/quotes/${id}`);
   back("mail=sent");
 }

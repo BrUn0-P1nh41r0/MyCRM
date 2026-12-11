@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { dealFollowsQuote } from "@/lib/deal-stage";
 import { createClient } from "@/lib/supabase/server";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
@@ -57,12 +58,14 @@ const STATUS = ["draft", "sent", "accepted", "rejected"];
 export async function setQuoteStatus(id: string, status: string) {
   if (!STATUS.includes(status)) return;
   const now = new Date().toISOString();
-  await (await createClient()).from("quotes").update({
+  const supabase = await createClient();
+  const { error } = await supabase.from("quotes").update({
     status,
     sent_at: status === "draft" ? null : undefined,
     responded_at: status === "accepted" || status === "rejected" ? now : null,
     ...(status === "sent" ? { sent_at: now } : {}),
   }).eq("id", id);
+  if (!error) await dealFollowsQuote(supabase, id, status);
   revalidatePath(`/quotes/${id}`);
 }
 
