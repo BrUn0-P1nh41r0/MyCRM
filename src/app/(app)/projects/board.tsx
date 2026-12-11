@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { PRIORITIES, PRIORITY_DOT, STATUSES, STATUS_DOT, type Priority, type Status } from "@/lib/projects";
 import { addComment, addSubtask, deleteComment, deleteProjectTask, deleteSubtask, moveProjectTask, setSubtaskDone, updateProjectTask } from "./actions";
 
@@ -15,9 +15,9 @@ type T = Record<string, string>;
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
-export function TaskForm({ action, task, members, t, submit, narrow }: { action: (f: FormData) => void | Promise<void>; task?: Partial<PTask>; members: Member[]; t: T; submit: string; narrow?: boolean }) {
+export function TaskForm({ action, task, members, t, submit }: { action: (f: FormData) => void | Promise<void>; task?: Partial<PTask>; members: Member[]; t: T; submit: string }) {
   return (
-    <form action={action} className={`grid gap-2 ${narrow ? "grid-cols-1" : "grid-cols-2"}`}>
+    <form action={action} className="grid grid-cols-2 gap-2">
       <input name="title" required defaultValue={task?.title} placeholder={t.taskTitle} aria-label={t.taskTitle} className={`${input} col-span-full`} />
       <textarea name="description" rows={3} defaultValue={task?.description ?? ""} placeholder={t.description} aria-label={t.description} className={`${input} col-span-full`} />
       <select name="status" defaultValue={task?.status ?? "todo"} aria-label={t.stage} className={input}>{STATUSES.map((s) => <option key={s} value={s}>{t[`ps_${s}`]}</option>)}</select>
@@ -34,6 +34,8 @@ export function TaskForm({ action, task, members, t, submit, narrow }: { action:
 export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, userId }: { projectId: string; tasks: PTask[]; members: Member[]; t: T; locale: string; mayDelete: boolean; userId: string }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = tasks.find((k) => k.id === openId);
   const who = (id: string | null) => members.find((m) => m.id === id)?.label;
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
   const day = (d: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(d));
@@ -62,27 +64,20 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, 
               <ul className="flex min-h-8 flex-col gap-1.5">
                 {list.map((k) => (
                   <li key={k.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", k.id)} className="cursor-grab rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-sm hover:border-zinc-600">
-                    <details>
-                      <summary className="cursor-pointer list-none">
-                        <div className="flex items-start gap-2">
-                          <span className={`mt-1.5 size-2 shrink-0 rounded-full ${PRIORITY_DOT[k.priority]}`} title={t[`pr_${k.priority}`]} />
-                          <span className={`font-medium ${status === "done" ? "text-zinc-500 line-through" : ""}`}>{k.title}</span>
-                        </div>
-                        {(k.due_date || k.assignee_id || subs(k).length > 0 || coms(k).length > 0) && (
-                          <div className="mt-0.5 flex flex-wrap gap-x-2 pl-4 text-xs text-zinc-500">
-                            {subs(k).length > 0 && <span>✓ {subs(k).filter((x) => x.done).length}/{subs(k).length}</span>}
-                            {coms(k).length > 0 && <span>💬 {coms(k).length}</span>}
-                            {k.due_date && <span className={k.due_date < today && status !== "done" ? "text-red-600" : ""}>{day(k.due_date)}</span>}
-                            {k.assignee_id && <span className="truncate">{who(k.assignee_id) ?? ""}</span>}
-                          </div>
-                        )}
-                      </summary>
-                      <div className="mt-3 flex flex-col gap-2 border-t border-zinc-800 pt-3">
-                        <TaskForm action={updateProjectTask.bind(null, projectId, k.id)} task={k} members={members} t={t} submit={t.save} narrow />
-                        <Extras projectId={projectId} task={k} members={members} t={t} locale={locale} mayDelete={mayDelete} userId={userId} />
-                        {mayDelete && <form action={deleteProjectTask.bind(null, projectId, k.id)}><button className="text-xs text-red-600 hover:underline">{t.delete}</button></form>}
+                    <button type="button" onClick={() => setOpenId(k.id)} className="block w-full text-left">
+                      <div className="flex items-start gap-2">
+                        <span className={`mt-1.5 size-2 shrink-0 rounded-full ${PRIORITY_DOT[k.priority]}`} title={t[`pr_${k.priority}`]} />
+                        <span className={`font-medium ${status === "done" ? "text-zinc-500 line-through" : ""}`}>{k.title}</span>
                       </div>
-                    </details>
+                      {(k.due_date || k.assignee_id || subs(k).length > 0 || coms(k).length > 0) && (
+                        <div className="mt-0.5 flex flex-wrap gap-x-2 pl-4 text-xs text-zinc-500">
+                          {subs(k).length > 0 && <span>✓ {subs(k).filter((x) => x.done).length}/{subs(k).length}</span>}
+                          {coms(k).length > 0 && <span>💬 {coms(k).length}</span>}
+                          {k.due_date && <span className={k.due_date < today && status !== "done" ? "text-red-600" : ""}>{day(k.due_date)}</span>}
+                          {k.assignee_id && <span className="truncate">{who(k.assignee_id) ?? ""}</span>}
+                        </div>
+                      )}
+                    </button>
                     <select aria-label={`${t.moveTo}: ${k.title}`} value={k.status} onChange={(e) => move(k.id, e.target.value as Status)}
                       className="-ml-1 mt-1 w-full rounded border border-transparent bg-transparent px-1 py-0 text-[11px] text-zinc-500 hover:border-zinc-700">
                       {STATUSES.map((s) => <option key={s} value={s}>{t[`ps_${s}`]}</option>)}
@@ -94,7 +89,36 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, 
           );
         })}
       </div>
+      {open && (
+        <Dialog onClose={() => setOpenId(null)}>
+          <div className="flex items-start gap-3">
+            <h2 className="min-w-0 flex-1 text-lg font-semibold">{open.title}</h2>
+            <button type="button" aria-label={t.cancel} onClick={() => setOpenId(null)} className="rounded-md px-2 py-1 text-zinc-400 hover:bg-zinc-800">✕</button>
+          </div>
+          <div className="mt-4 grid gap-6 md:grid-cols-2">
+            <div className="flex flex-col gap-3">
+              <TaskForm action={async (f) => { setOpenId(null); await updateProjectTask(projectId, open.id, f); }} task={open} members={members} t={t} submit={t.save} />
+              {mayDelete && <form action={async () => { setOpenId(null); await deleteProjectTask(projectId, open.id); }}><button className="text-xs text-red-600 hover:underline">{t.delete}</button></form>}
+            </div>
+            <div className="flex flex-col gap-4">
+              <Extras projectId={projectId} task={open} members={members} t={t} locale={locale} mayDelete={mayDelete} userId={userId} />
+            </div>
+          </div>
+        </Dialog>
+      )}
     </>
+  );
+}
+
+// A native modal: closes with Esc or a click on the dimmed area; full screen on phones.
+function Dialog({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  return (
+    <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}
+      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto bg-zinc-950 p-4 text-zinc-100 backdrop:bg-black/50 backdrop:backdrop-blur-[2px] sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:w-full sm:max-w-4xl sm:rounded-xl sm:border sm:border-zinc-800 sm:p-6">
+      {children}
+    </dialog>
   );
 }
 
@@ -106,7 +130,7 @@ function Extras({ projectId, task, members, t, locale, mayDelete, userId }: { pr
   const when = (d: string) => new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(d));
   return (
     <>
-      <div className="flex flex-col gap-1.5 border-t border-zinc-800 pt-3">
+      <div className="flex flex-col gap-1.5">
         <h3 className="text-xs font-semibold text-zinc-400">{t.subtasks}</h3>
         {subs.map((s) => (
           <div key={s.id} className="flex items-center gap-2">
