@@ -5,6 +5,7 @@ import { eur, lineNet, quoteTotals } from "@/lib/quote";
 import { getConnection } from "@/lib/mail";
 import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
+import { ToField } from "./to-field";
 import { sendQuoteEmail } from "../../mail-actions";
 import { addItem, deleteItem, deleteQuote, setQuoteStatus, updateQuote } from "../actions";
 import { allRows } from "@/lib/paged";
@@ -15,7 +16,7 @@ const btn = "rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-7
 export default async function QuotePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; mail?: string }> }) {
   const [{ id }, { error, mail }, t] = await Promise.all([params, searchParams, getT()]);
   const supabase = await createClient();
-  const { data: q } = await supabase.from("quotes").select("*, contacts(email), companies(email), deals(contact_id, contacts(email))").eq("id", id).maybeSingle();
+  const { data: q } = await supabase.from("quotes").select("*, contacts(full_name,email), companies(email), deals(contact_id, contacts(full_name,email))").eq("id", id).maybeSingle();
   if (!q) notFound();
   const [conn, mayDelete] = await Promise.all([getConnection(supabase), canDelete(supabase)]);
   const [{ data: items }, contacts, companies, { data: org }] = await Promise.all([
@@ -29,11 +30,19 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const tot = quoteTotals(lines);
   const money = (c: number) => eur(c, q.language);
   // Same fallback as the PDF/email loader: own contact, then the deal's contact, then the company's address.
-  const deal = q.deals as { contact_id: string | null; contacts: { email: string | null } | null } | null;
+  const deal = q.deals as { contact_id: string | null; contacts: { full_name: string; email: string | null } | null } | null;
   const email = (q.contacts as { email: string | null } | null)?.email ?? deal?.contacts?.email ?? (q.companies as { email: string | null } | null)?.email ?? "";
   const mailto = `mailto:${email}?subject=${encodeURIComponent(`${t.quote} ${q.number}`)}&body=${encodeURIComponent(`${t.quote} ${q.number}: ${money(tot.total)}`)}`;
   const pt = q.language !== "en";
   const toDefault = email || "";
+  // Everyone we could write to: the quote's or deal's contact first, then the company's other contacts, then the company's own address.
+  const { data: coContacts } = q.company_id ? await supabase.from("contacts").select("full_name,email").eq("company_id", q.company_id).not("email", "is", null).order("full_name").limit(50) : { data: [] };
+  const seen = new Set<string>();
+  const recipients = [
+    ...(email ? [{ label: (q.contacts as { full_name?: string } | null)?.full_name ?? deal?.contacts?.full_name ?? t.contact, email }] : []),
+    ...(coContacts ?? []).map((c) => ({ label: c.full_name, email: c.email! })),
+    ...((q.companies as { email: string | null } | null)?.email ? [{ label: t.company, email: (q.companies as { email: string }).email }] : []),
+  ].filter((r) => { const k = r.email.toLowerCase(); return !seen.has(k) && !!seen.add(k); });
   const subjectDefault = `${t.quote} ${q.number}`;
   const bodyDefault = pt ? `Olá,\n\nSegue em anexo o orçamento ${q.number}.\n\nCumprimentos` : `Hello,\n\nPlease find quote ${q.number} attached.\n\nKind regards`;
   const mailMsg = mail === "sent" ? t.mailSent : mail === "failed" ? t.mailFailed : mail === "invalid" ? t.mailInvalid : mail === "notConnected" ? t.mailNotConnected : null;
@@ -58,7 +67,8 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
       {conn ? (
         <form action={sendQuoteEmail.bind(null, id)} className="grid gap-2">
           <h2 className="font-semibold">{t.sendQuoteEmail}</h2>
-          <input name="to" type="email" required defaultValue={toDefault} placeholder={t.to} aria-label={t.to} className={input} />
+          <ToField options={recipients} defaultTo={toDefault} placeholder={t.to} className={input} />
+          {!recipients.length && <p className="text-sm text-zinc-500">{t.noEmailOnFile}</p>}
           <input name="subject" required defaultValue={subjectDefault} aria-label={t.subject} className={input} />
           <textarea name="body" required rows={4} defaultValue={bodyDefault} aria-label={t.message} className={input} />
           <button className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.sendQuoteEmail}</button>
