@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createQuote } from "../../quotes/actions";
 import { deleteDeal, updateDeal } from "../../actions";
 import { allRows } from "@/lib/paged";
+import { CompanyContact } from "../../company-contact";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -18,7 +19,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
   const { data: d } = await supabase.from("deals").select("*").eq("id", id).maybeSingle();
   if (!d) notFound();
   const [contacts, companies] = await Promise.all([
-    allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
+    allRows((a, b) => supabase.from("contacts").select("id,full_name,company_id").order("full_name").order("id").range(a, b)),
     allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b)),
   ]);
   const { data: quotes } = await supabase.from("quotes").select("id,number,status").eq("deal_id", id).order("created_at");
@@ -31,8 +32,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
         <input name="title" required defaultValue={d.title} aria-label={t.dealTitle} className={`${input} col-span-2`} />
         <input name="value_once" inputMode="decimal" defaultValue={d.value_once} aria-label={t.valueOnce} className={input} />
         <input name="value_monthly" inputMode="decimal" defaultValue={d.value_monthly} aria-label={t.valueMonthly} className={input} />
-        <select name="company_id" defaultValue={d.company_id ?? ""} className={input}><option value="">{t.company}: {t.none}</option>{companies?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-        <select name="contact_id" defaultValue={d.contact_id ?? ""} className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>
+        <CompanyContact companies={companies} contacts={contacts} company={d.company_id ?? ""} contact={d.contact_id ?? ""} labels={{ company: t.company, contact: t.contact, none: t.none }} className={input} />
         <input name="expected_close" type="date" defaultValue={d.expected_close ?? ""} aria-label={t.expectedClose} className={input} />
         <select name="stage" defaultValue={d.stage} aria-label={t.stage} className={input}>{STAGES.map((s) => <option key={s} value={s}>{tr[s]}</option>)}</select>
         <input name="lost_reason" defaultValue={d.lost_reason ?? ""} placeholder={t.lostReason} className={`${input} col-span-2`} />
