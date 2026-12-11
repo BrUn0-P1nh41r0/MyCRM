@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "MyCRM",
   description: "MyCRM",
-  appleWebApp: { title: "MyCRM", statusBarStyle: "black-translucent" },
+  appleWebApp: { title: "MyCRM", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = { themeColor: "#0a0d14", viewportFit: "cover" };
