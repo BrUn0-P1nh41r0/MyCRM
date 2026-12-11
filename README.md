@@ -74,3 +74,7 @@ The free Supabase plan keeps no backups. The owner downloads one from `/settings
 ## Install on iPhone / iPad
 
 Open the app in Safari, tap Share, then "Add to Home Screen". It opens full screen with its own icon (`src/app/icon.png`, `apple-icon.png`, `public/icon-*.png`) and dark status bar. Sign in once inside the home-screen app: it keeps its own session, separate from Safari. Below 1024px wide (iPad portrait, phones) the nav is a hamburger drawer; from 1024px it is the full bar. There is no offline mode: it needs a connection like the website.
+
+## Projects (task boards)
+
+**Projects** is a ClickUp-style board for developing the websites you sell. A project has a name, optional description and optional company and deal. Its tasks sit in four columns (To do, In progress, In review, Done): add a task, click it to edit (title, description, status, priority, due date, assignee), and move it with the dropdown on the card or by dragging (dragging does not work on touch screens; use the dropdown). Tasks can be assigned to anyone on the team. Staff can create and edit; only the owner deletes. These are separate from **Tasks**, which stay the sales follow-ups (calls, meetings, emails). Backups and restores include projects and their tasks (assignees are cleared on restore). Tables: `projects`, `project_tasks` (migration 0017).
