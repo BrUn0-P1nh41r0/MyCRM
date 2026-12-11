@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createDeal } from "../actions";
 import { Board } from "./board";
 import { allRows } from "@/lib/paged";
+import { Tile } from "../tile";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -20,23 +21,17 @@ export default async function Pipeline() {
   }));
   const s = summarize(deals);
   const eur = (n: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
-  const stat = (label: string, value: string) => (
-    <div className="rounded border border-zinc-200 p-3 dark:border-zinc-800"><div className="text-xs text-zinc-500">{label}</div><div className="font-semibold">{value}</div></div>
-  );
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{t.pipeline}</h1>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {stat(t.openDeals, String(s.openCount))}
-        {stat(t.openValue, `${eur(s.openOnce)} + ${eur(s.openMonthly)}${t.perMonth}`)}
-        {stat(t.weightedForecast, `${eur(s.weightedOnce)} + ${eur(s.weightedMonthly)}${t.perMonth}`)}
-        {stat(t.wonRecurring, `${eur(s.wonMonthly)}${t.perMonth}`)}
+        <Tile label={t.openDeals} value={String(s.openCount)} />
+        <Tile label={t.openValue} value={`${eur(s.openOnce)} + ${eur(s.openMonthly)}${t.perMonth}`} />
+        <Tile label={t.weightedForecast} value={`${eur(s.weightedOnce)} + ${eur(s.weightedMonthly)}${t.perMonth}`} />
+        <Tile label={t.wonRecurring} value={`${eur(s.wonMonthly)}${t.perMonth}`} />
       </div>
-      {/* Break out of the page's max width so more columns fit; the board still scrolls sideways on narrow screens. */}
-      <div className="relative left-1/2 w-[calc(100vw-3rem)] -translate-x-1/2">
-        <Board deals={deals} t={t} locale={locale} />
-      </div>
+      <Board deals={deals} t={t} locale={locale} />
       <form action={createDeal} className="grid grid-cols-2 gap-2">
         <h2 className="col-span-2 font-semibold">{t.newDeal}</h2>
         <input name="title" required placeholder={t.dealTitle} className={`${input} col-span-2`} />

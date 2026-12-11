@@ -4,6 +4,7 @@ import { eur } from "@/lib/quote";
 import { buildReport, type ReportDeal } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
 import { allRows } from "@/lib/paged";
+import { Tile } from "../tile";
 
 type Row = { label: string; value: number; text: string };
 
@@ -27,14 +28,6 @@ function Bars({ title, rows, empty }: { title: string; rows: Row[]; empty: strin
     </section>
   );
 }
-
-const Tile = ({ label, value, note }: { label: string; value: string; note?: string }) => (
-  <div className="rounded border border-zinc-200 p-3 dark:border-zinc-800">
-    <div className="text-xs text-zinc-500">{label}</div>
-    <div className="text-xl font-semibold tabular-nums">{value}</div>
-    {note && <div className="text-xs text-zinc-500">{note}</div>}
-  </div>
-);
 
 export default async function Reports() {
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);

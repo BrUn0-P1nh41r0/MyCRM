@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { STAGES, type Stage } from "@/lib/pipeline";
+import { STAGE_DOT, STAGES, type Stage } from "@/lib/pipeline";
 import { moveDeal } from "../actions";
 
 export type BoardDeal = {
@@ -26,7 +26,7 @@ export function Board({ deals, t, locale }: { deals: BoardDeal[]; t: Record<stri
 
   return (
     <>
-      <div className={`flex gap-3 overflow-x-auto pb-4 ${pending ? "opacity-60" : ""}`}>
+      <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 ${pending ? "opacity-60" : ""}`}>
         {STAGES.map((stage) => {
           const list = deals.filter((d) => d.stage === stage);
           return (
@@ -35,18 +35,22 @@ export function Board({ deals, t, locale }: { deals: BoardDeal[]; t: Record<stri
               aria-label={t[stage]}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { const id = e.dataTransfer.getData("text/plain"); if (id) move(id, stage); }}
-              className="w-56 shrink-0 rounded border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-900"
+              className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-2"
             >
-              <h2 className="mb-2 flex justify-between text-sm font-semibold"><span>{t[stage]}</span><span className="text-zinc-500">{list.length}</span></h2>
-              <ul className="flex min-h-12 flex-col gap-2">
+              <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold">
+                <span className={`size-2 rounded-full ${STAGE_DOT[stage]}`} aria-hidden />
+                <span className="min-w-0 truncate">{t[stage]}</span>
+                <span className="ml-auto whitespace-nowrap text-xs font-normal text-zinc-500">{list.length ? `${list.length} · ${eur(list.reduce((n, d) => n + d.value_once, 0))}` : 0}</span>
+              </h2>
+              <ul className="flex min-h-8 flex-col gap-1.5">
                 {list.map((d) => (
                   <li key={d.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", d.id)}
-                    className="cursor-grab rounded border border-zinc-200 bg-white p-2 text-sm dark:border-zinc-700 dark:bg-zinc-950">
-                    <Link href={`/deals/${d.id}`} draggable={false} className="font-medium">{d.title}</Link>
-                    {d.party && <div className="text-xs text-zinc-500">{d.party}</div>}
-                    <div className="text-xs">{eur(d.value_once)}{d.value_monthly > 0 && ` + ${eur(d.value_monthly)}${t.perMonth}`}</div>
+                    className="cursor-grab rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-sm hover:border-zinc-600">
+                    <Link href={`/deals/${d.id}`} draggable={false} className="block truncate font-medium">{d.title}</Link>
+                    {d.party && <div className="truncate text-xs text-zinc-500">{d.party}</div>}
+                    <div className="mt-0.5 truncate text-xs tabular-nums text-zinc-200">{eur(d.value_once)}{d.value_monthly > 0 && ` + ${eur(d.value_monthly)}${t.perMonth}`}</div>
                     <select aria-label={`${t.moveTo}: ${d.title}`} value={d.stage} onChange={(e) => move(d.id, e.target.value as Stage)}
-                      className="mt-1 w-full rounded border border-zinc-300 text-xs dark:border-zinc-700 dark:bg-zinc-900">
+                      className="-ml-1 mt-1 w-full rounded border border-transparent bg-transparent px-1 py-0 text-[11px] text-zinc-500 hover:border-zinc-700">
                       {STAGES.map((s) => <option key={s} value={s}>{t[s]}</option>)}
                     </select>
                   </li>
@@ -58,7 +62,7 @@ export function Board({ deals, t, locale }: { deals: BoardDeal[]; t: Record<stri
       </div>
       {lostFor && (
         <div role="dialog" aria-modal="true" aria-label={t.lostReason} className="fixed inset-0 flex items-center justify-center bg-black/40">
-          <form onSubmit={(e) => { e.preventDefault(); move(lostFor, "lost", reason); }} className="flex w-80 flex-col gap-3 rounded bg-white p-4 dark:bg-zinc-900">
+          <form onSubmit={(e) => { e.preventDefault(); move(lostFor, "lost", reason); }} className="flex w-80 flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
             <label className="font-semibold" htmlFor="lost-reason">{t.lostReason}</label>
             <input id="lost-reason" autoFocus required value={reason} onChange={(e) => setReason(e.target.value)} className="rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-950" />
             {error && <p className="text-sm text-red-600">{t.lostReasonRequired}</p>}
