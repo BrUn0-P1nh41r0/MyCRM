@@ -6,6 +6,7 @@ import { canDelete } from "@/lib/role";
 import { adminClient, adminConfigured } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { createProjectTask, deleteProject, updateProject } from "../actions";
+import { AutoRefresh } from "../../auto-refresh";
 import { ProjectBoard, TaskForm, type Member, type PTask } from "../board";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
@@ -35,6 +36,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const tr = t as unknown as Record<string, string>;
   return (
     <div className="flex flex-col gap-6">
+      <AutoRefresh />
       <div><Link href="/projects" className="text-sm text-zinc-500 hover:underline">← {t.backToProjects}</Link></div>
       <h1 className="text-2xl font-semibold">{p.name}{p.internal && <span className="ml-3 rounded-md bg-zinc-800 px-2 py-0.5 align-middle text-xs font-normal text-zinc-300">{t.internal}</span>}</h1>
       {error && <p role="alert" className="text-red-600">{t.projectError}</p>}
