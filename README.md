@@ -51,6 +51,10 @@ Click-to-chat only: the contact page opens `wa.me/<number>?text=...` (works with
 
 Rules are managed in `/automations`; the only action is creating a task, which shows on the home page and in the tasks list. "Enters a stage" runs when a deal changes stage (task due in N days). "Stays in a stage" is checked whenever the home or tasks page opens, not in the background (Vercel Hobby cron is daily and needs a service key), so tasks appear the next time you open the app. Each rule creates at most one task per deal per stay in a stage. A new deal counts as entering its first stage (deals added by CSV or SQL do not). Rules apply to your whole organization.
 
+## Quotes move the deal
+
+When a quote linked to a deal changes status, the deal follows: sent (by email or "mark as sent") moves Lead, Contacted, Discovery call or Negotiation to Proposal sent; accepted moves open or lost deals to Won; rejected moves open deals to Lost (reason "Orçamento rejeitado"); back to draft moves Proposal sent, Won or Lost to Negotiation. Deals already in production or delivered are never pulled back, and a rejection never closes a won deal. The move goes through the same code as dragging a card, so automations for the new stage run too. Rules: `stageAfterQuote` in `src/lib/pipeline.ts`.
+
 ## Staff accounts
 
 The owner creates staff in `/settings` → Team (email plus a temporary password). Staff join the owner's organization as `member`: they see all CRM data, but cannot manage the team or edit company details, and everyone can change their own password there. Each user connects their own Gmail. Creating users needs the Supabase secret (service-role) key in the server environment as `SUPABASE_SERVICE_ROLE_KEY` (Vercel → Settings → Environment Variables, never in the code); without it the Team section only shows a hint. Removing a staff member deletes their account (their tasks, contacts and deals stay). Turning off public signups in Supabase does not affect this, because accounts are created by the server, not by the public signup form.

@@ -15,6 +15,17 @@ export const STAGE_DOT: Record<Stage, string> = {
   won: "bg-green-400", in_production: "bg-teal-400", delivered: "bg-emerald-300", lost: "bg-red-400",
 };
 
+// Where a deal moves when its quote changes status, or null to leave it alone. Never pulls back deals that are already
+// in production or delivered, and a rejection never closes a deal that is won (another quote may have been accepted).
+export function stageAfterQuote(quote: string, deal: Stage): Stage | null {
+  const early: Stage[] = ["lead", "contacted", "discovery_call", "negotiation"];
+  if (quote === "sent") return early.includes(deal) ? "proposal_sent" : null;
+  if (quote === "accepted") return OPEN.includes(deal) || deal === "lost" ? "won" : null;
+  if (quote === "rejected") return OPEN.includes(deal) ? "lost" : null;
+  if (quote === "draft") return deal === "proposal_sent" || deal === "won" || deal === "lost" ? "negotiation" : null;
+  return null;
+}
+
 export const WON_STAGES: Stage[] = ["won", "in_production", "delivered"];
 
 export type DealValue = { stage: Stage; value_once: number; value_monthly: number };
