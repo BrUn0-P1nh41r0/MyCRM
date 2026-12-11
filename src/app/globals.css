@@ -58,3 +58,7 @@ body {
   button:disabled { cursor: default; }
   ::selection { background: color-mix(in srgb, var(--color-accent) 45%, transparent); }
 }
+
+/* let inputs shrink inside flex rows so phone layouts don't overflow */
+input, select, textarea { min-width: 0; }
+input[type="date"], input[type="time"] { min-width: 8.5rem; }

@@ -118,9 +118,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
 
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">{t.notes}</h2>
-        <form action={addInteraction.bind(null, id)} className="flex gap-2">
+        <form action={addInteraction.bind(null, id)} className="flex flex-wrap gap-2">
           <select name="kind" className={input}>{KINDS.map((k) => <option key={k} value={k}>{tr[k] ?? t.email}</option>)}</select>
-          <input name="body" required placeholder={t.addNote} className={`${input} flex-1`} />
+          <input name="body" required placeholder={t.addNote} className={`${input} min-w-40 flex-1`} />
           <button className="rounded border px-3 py-2">{t.addNote}</button>
         </form>
         <ul className="flex flex-col gap-2">

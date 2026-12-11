@@ -42,7 +42,7 @@ export default async function Tasks() {
         <h2 className="col-span-2 font-semibold">{t.newTask}</h2>
         <input name="title" required placeholder={t.taskTitle} className={`${input} col-span-2`} />
         <select name="kind" aria-label={t.task} className={input}>{KINDS.map((k) => <option key={k} value={k}>{tr[k]}</option>)}</select>
-        <div className="flex gap-2">
+        <div className="col-span-2 flex gap-2 sm:col-span-1">
           <input name="due_date" type="date" required defaultValue={today} aria-label={t.dueDate} className={`${input} flex-1`} />
           <input name="due_time" type="time" aria-label={t.dueTime} className={input} />
         </div>
