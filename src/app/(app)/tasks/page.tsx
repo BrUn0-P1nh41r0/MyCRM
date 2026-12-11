@@ -47,7 +47,7 @@ export default async function Tasks() {
         </div>
         <select name="contact_id" className={input}><option value="">{t.contact}: {t.none}</option>{contacts?.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select>
         <select name="deal_id" className={input}><option value="">{t.deal}: {t.none}</option>{deals?.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}</select>
-        <button className="col-span-2 rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.create}</button>
+        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</button>
       </form>
       {groups.filter((g) => g.rows.length).map((g) => (
         <section key={g.key}>

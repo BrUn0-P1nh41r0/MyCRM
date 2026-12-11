@@ -63,7 +63,7 @@ export function Board({ deals, t, locale }: { deals: BoardDeal[]; t: Record<stri
             <input id="lost-reason" autoFocus required value={reason} onChange={(e) => setReason(e.target.value)} className="rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-950" />
             {error && <p className="text-sm text-red-600">{t.lostReasonRequired}</p>}
             <div className="flex gap-2">
-              <button className="rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.save}</button>
+              <button className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.save}</button>
               <button type="button" onClick={() => setLostFor(null)} className="rounded border px-3 py-2">{t.cancel}</button>
             </div>
           </form>

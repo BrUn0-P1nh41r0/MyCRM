@@ -58,7 +58,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         </select>
         <input name="consent_at" type="date" defaultValue={c.consent_at?.slice(0, 10) ?? ""} aria-label={t.consentAt} className={input} />
         <input name="consent_source" defaultValue={c.consent_source ?? ""} placeholder={t.consentSource} className={`${input} col-span-2`} />
-        <button className="col-span-2 rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.save}</button>
+        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.save}</button>
       </form>
 
       <section className="flex flex-col gap-2">
@@ -110,7 +110,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
               <input name="to" type="email" required defaultValue={c.email ?? ""} placeholder={t.to} aria-label={t.to} className={input} />
               <input name="subject" required defaultValue={chosen?.subject ? renderTemplate(chosen.subject, vars) : ""} placeholder={t.subject} aria-label={t.subject} className={input} />
               <textarea name="body" required rows={5} defaultValue={chosen ? renderTemplate(chosen.body, vars) : ""} placeholder={t.message} aria-label={t.message} className={input} />
-              <button className="rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">{t.sendEmail}</button>
+              <button className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.sendEmail}</button>
             </form>
           </>
         )}

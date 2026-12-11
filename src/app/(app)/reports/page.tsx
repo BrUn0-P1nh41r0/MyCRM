@@ -18,7 +18,7 @@ function Bars({ title, rows, empty }: { title: string; rows: Row[]; empty: strin
           {rows.map((r) => (
             <li key={r.label} className="grid grid-cols-[9rem_1fr_6rem] items-center gap-2 text-sm" title={`${r.label}: ${r.text}`}>
               <span className="truncate text-zinc-600 dark:text-zinc-400">{r.label}</span>
-              <span className="h-3"><span className="block h-3 rounded-r-[4px] bg-[#257de0] dark:bg-[#338ced]" style={{ width: `${r.value ? Math.max((r.value / max) * 100, 2) : 0}%` }} /></span>
+              <span className="h-3"><span className="block h-3 rounded-r-[4px] bg-accent" style={{ width: `${r.value ? Math.max((r.value / max) * 100, 2) : 0}%` }} /></span>
               <span className="text-right tabular-nums">{r.text}</span>
             </li>
           ))}

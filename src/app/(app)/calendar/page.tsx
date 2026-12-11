@@ -35,7 +35,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
       <div className="grid grid-cols-7 gap-px overflow-hidden rounded border border-zinc-200 bg-zinc-200 text-sm dark:border-zinc-800 dark:bg-zinc-800">
         {Array.from({ length: 7 }, (_, i) => <div key={i} className="bg-zinc-50 p-1 text-center font-semibold dark:bg-zinc-900">{weekday(i)}</div>)}
         {weeks.flat().map((day) => (
-          <div key={day} data-day={day} className={`min-h-24 bg-white p-1 dark:bg-zinc-950 ${day.slice(0, 7) !== monthKey(year, month) ? "opacity-40" : ""} ${day === today ? "ring-2 ring-inset ring-blue-500" : ""}`}>
+          <div key={day} data-day={day} className={`min-h-24 bg-white p-1 dark:bg-zinc-950 ${day.slice(0, 7) !== monthKey(year, month) ? "opacity-40" : ""} ${day === today ? "ring-2 ring-inset ring-accent" : ""}`}>
             <div className="text-xs text-zinc-500">{Number(day.slice(8))}</div>
             <ul className="flex flex-col gap-0.5">
               {byDay.get(day)?.map((e) => (

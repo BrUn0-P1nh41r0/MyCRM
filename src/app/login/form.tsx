@@ -11,7 +11,7 @@ export function LoginForm({ t }: { t: { email: string; password: string; signIn:
       <input name="email" type="email" required placeholder={t.email} className={input} />
       <input name="password" type="password" required placeholder={t.password} className={input} />
       {state?.error && <p className="text-sm text-red-600">{t.invalid}</p>}
-      <button disabled={pending} className="rounded bg-black px-3 py-2 text-white disabled:opacity-50 dark:bg-white dark:text-black">
+      <button disabled={pending} className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover disabled:opacity-50">
         {t.signIn}
       </button>
     </form>
