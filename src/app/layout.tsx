@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -15,7 +15,10 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "MyCRM",
   description: "MyCRM",
+  appleWebApp: { title: "MyCRM", statusBarStyle: "black-translucent" },
 };
+
+export const viewport: Viewport = { themeColor: "#0a0d14", viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
