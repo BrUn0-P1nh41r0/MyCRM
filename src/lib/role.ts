@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const DELETE_ROLES = ["owner"];
 
 export async function canDelete(supabase: SupabaseClient) {
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data } = await supabase.from("memberships").select("role").eq("user_id", user?.id ?? "").limit(1).maybeSingle();
+  const { data: claims } = await supabase.auth.getClaims(); // checks the token locally; getUser() is a network call to Supabase on every page
+  const { data } = await supabase.from("memberships").select("role").eq("user_id", claims?.claims.sub ?? "").limit(1).maybeSingle();
   return DELETE_ROLES.includes(data?.role ?? "");
 }

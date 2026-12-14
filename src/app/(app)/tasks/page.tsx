@@ -18,8 +18,8 @@ export default async function Tasks() {
   const tr = t as unknown as Record<string, string>;
   const supabase = await createClient();
   await runStale(supabase).catch(() => {});
-  const mayDelete = await canDelete(supabase);
-  const [data, contacts, deals] = await Promise.all([
+  const [mayDelete, data, contacts, deals] = await Promise.all([
+    canDelete(supabase),
     allRows((a, b) => supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,contacts(id,full_name),deals(id,title)").order("due_date").order("due_time", { nullsFirst: true }).order("id").range(a, b)),
     allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
     allRows((a, b) => supabase.from("deals").select("id,title,contact_id").order("title").order("id").range(a, b)),

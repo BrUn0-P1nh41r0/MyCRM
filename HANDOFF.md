@@ -39,6 +39,7 @@ MyCRM is a CRM the owner (based in Portugal; the app is pt-PT first) built for h
 
 17. Vercel functions pinned to `dub1` (`vercel.json`) to sit next to the Supabase database (West EU, Ireland); the Vercel default `iad1` made every click cross the Atlantic several times.
 18. Double-click guard: `Submit` (`src/app/(app)/submit.tsx`) disables a form's button while its server action runs; use it instead of `<button>` in every `<form action>`.
+19. Fewer database round trips: `canDelete` reads the session with `getClaims()` (local) instead of `getUser()` (network); Home and Tasks fetch it in parallel with their data. Latency not measured (no way to time logged-in pages from Claude); ask Bruno which clicks are still slow.
 
 Migrations (all applied to the live database): 0001 foundation, 0002 contacts/companies, 0003 deals, 0004 tasks, 0005 quotes, 0006 email, 0007 gmail, 0008 template channel, 0009 automations, 0010 staff, 0011 lock sent quotes, 0012 owner-only deletes, 0013 restore_backup, 0014 pipeline_hidden, 0015 one quote per deal, 0016 generic NIF, 0017 projects, 0018 subtasks and comments, 0019 api_tokens (+ service-role grants), 0020 internal projects, 0021 task position.
 
@@ -63,7 +64,7 @@ Checks before every PR: `npx tsc --noEmit`, `npm run lint`, `npm test` (31 unit 
 - Update the README in the same commit as the work.
 - Commit messages end with the two trailer lines the session gives (Co-Authored-By and Claude-Session). PR bodies end with the "Generated with Claude Code" line. Never put model identifiers in commits or PRs. Never commit secrets.
 - **Secrets:** never ask Bruno to paste tokens/passwords in chat. For API hosts use the `request_credential` tool (or Bruno adds a Network secret in the environment settings himself). For env vars he adds them in Vercel.
-- Branch per piece of work from `origin/main`: `git checkout -q --no-track -B claude/<topic>-$(date +%s) origin/main`, push with `git push -q -u origin HEAD`, open the PR with `gh api repos/BrUn0-P1nh41r0/MyCRM/pulls -X POST ...` (`gh pr` porcelain is blocked in the cloud sandbox).
+- Branch per piece of work from `origin/main`: `git checkout -q --no-track -B claude/<topic>-$(date +%s) origin/main`, push with `git push -q -u origin HEAD`, open the PR with `gh api repos/BrUn0-P1nh41r0/MyCRM/pulls -X POST ...` (in the cloud sandbox `gh pr` is blocked; on Bruno's Mac `gh` is installed and logged in, so use `gh pr create` as `CLAUDE.md` says).
 - Verify UI changes in a real browser (Playwright, desktop 1280 and phone 390; iPad 820x1180 and 1180x820 for tablet), send screenshots, and say plainly what was not tested (never claim an iPad/real-device check you did not do).
 
 ### Test data rules (important)
@@ -84,6 +85,8 @@ The internal project **MyCRM** on the live board holds the backlog (see section 
 
 On the MyCRM project board (to do): rotate `TOKEN_ENCRYPTION_KEY` (Fix 6, **on hold until Bruno says so**: needs the new key in Vercel and the Gmail mailbox reconnected), gap in quote numbering after deleting a draft, a refused duplicate NIF shows "NIF inválido", mismatched company/contact pairs are not refused server-side, English strings only type-checked, no automated test for the Team owner checks, API cannot edit projects and has no rate limit/expiry.
 
+Speed: clicks are still a bit slow after the Dublin move and the round-trip PR. Not measured yet (Vercel logs carry no request durations and Claude cannot log in). Each click is a server action plus a redirect that re-renders the next page, both with several database calls in a row; Tasks also loads every contact and deal on each render and every 5 s refresh. Next step: ask Bruno which clicks are slowest, or add timing output.
+
 Suggested next (offered to Bruno, not yet chosen): the small fixes above in one PR; projects closer to ClickUp (filters by assignee/priority/due date, a "my tasks" page, overdue link on Home, more API endpoints); show a company's/deal's projects on its page; auto-refresh on Home/Calendar/Contacts/Quotes; hardening.
 
 Other known limits: drag and drop does not work on touch (use the dropdown and ↑ ↓); no offline mode; the home-screen app keeps its own login; position halving loses precision after ~50 moves into the same gap (noted in code).
@@ -95,3 +98,12 @@ Scheduled reminders only reach a live session: Supabase access-token renewal (Tu
 ## 8. Where things live
 
 `src/app/(app)/<area>/` pages and server actions; `src/lib/` pure logic with tests (`*.test.ts`); `src/lib/supabase/` clients (`admin.ts` is service role, server only); `src/app/api/v1/` token API; `supabase/migrations/` SQL; `supabase/tests/run.py` DB security tests; `src/i18n/index.ts` all strings (add every key to both `en` and `ptPT`); `src/app/globals.css` dark theme tokens (accent `#5560e8`, `bg-accent`), `src/proxy.ts` session refresh and login redirect (excludes `api/v1/`, the manifest and image files).
+
+## 9. Two sessions: one writes code, one tests live
+
+- **Local session (Claude Code on Bruno's Mac, VS Code):** writes code, runs `tsc`, lint, unit tests and the build, opens PRs with `gh pr create`. It has no login or token for the live site, so it cannot test logged-in pages or the API. It can still `curl` public things (`curl -sI <live url>/login | grep x-vercel-id` should read `dub1`) and read deployments and build logs through the Vercel connector (runtime logs carry no request timings).
+- **Cloud session (has the API token as a network secret for the live host):** tests the live site after a PR is merged and Vercel has deployed. It reads this file first, then calls `/api/v1` with `curl` (the proxy adds the token) and drives the app in a browser. Report what was checked and what was not (never claim an iPad or real-device check that was not done).
+- **Hand-off between them:** every PR body ends with a short "Test on live" list (page, click, what should happen). The cloud session works through the list and posts the result as a comment on the PR, or tells Bruno. Local does not merge or deploy; Bruno merges.
+- **Secrets:** tokens and passwords never go through chat or into the repo. The live URL is kept out of this file on purpose; the cloud session already has it.
+
+Rules for testing on live: read-only by default (GET pages, `GET /api/v1/*`). Any write uses only a throwaway `@test.invalid` user in its own organization and is cleaned up as in section 4. That is the one exception to "never write to the production database" in `CLAUDE.md`, allowed only because section 4 already requires it; anything else on live data needs Bruno's say-so first. The API token is bound to a staff user and cannot delete, so API writes to the MyCRM project board are fine, but do not touch other projects.

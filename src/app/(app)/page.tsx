@@ -16,9 +16,9 @@ export default async function Home() {
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
   const { data } = await supabase.auth.getClaims();
   await runStale(supabase).catch(() => {});
-  const mayDelete = await canDelete(supabase);
   const today = todayLisbon();
-  const [{ data: due }, { count: overdue }, deals] = await Promise.all([
+  const [mayDelete, { data: due }, { count: overdue }, deals] = await Promise.all([
+    canDelete(supabase),
     supabase.from("tasks").select("id,title,kind,due_date,due_time,contacts(id,full_name),deals(id,title)")
       .is("done_at", null).lte("due_date", today).order("due_date").order("due_time", { nullsFirst: true }).limit(15),
     supabase.from("tasks").select("id", { count: "exact", head: true }).is("done_at", null).lt("due_date", today),
