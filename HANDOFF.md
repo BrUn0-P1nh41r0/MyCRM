@@ -86,7 +86,7 @@ The internal project **MyCRM** on the live board holds the backlog (see section 
 
 On the MyCRM project board (to do): rotate `TOKEN_ENCRYPTION_KEY` (Fix 6, **on hold until Bruno says so**: needs the new key in Vercel and the Gmail mailbox reconnected), gap in quote numbering after deleting a draft, a refused duplicate NIF shows "NIF inválido", mismatched company/contact pairs are not refused server-side, English strings only type-checked, no automated test for the Team owner checks, API cannot edit projects and has no rate limit/expiry.
 
-Speed: clicks are still a bit slow after the Dublin move and the round-trip PR. Not measured yet (Vercel logs carry no request durations and Claude cannot log in). Each click is a server action plus a redirect that re-renders the next page, both with several database calls in a row; Tasks also loads every contact and deal on each render and every 5 s refresh. To measure: Bruno sets `TIMING_LOGS=1` in Vercel and redeploys; the cloud session clicks through the slow flows, then reads the runtime logs (Vercel connector `get_runtime_logs`, filter query `[timing]`, group lines by request id) and reports calls per request and total database ms. Set it back to empty afterwards.
+Speed: measured on 2026-12-14 (see section 10). The database is not the main cost: calls take 17-122 ms (mostly 20-50), a page makes 3-8 of them (100-330 ms) against 350-750 ms of wall time, measured from the cloud sandbox. Slowest flow: create a quote, about 744 ms click to quote page. Cheap trims, each only 20-35 ms: Home and Tasks query `deals` twice; Tasks loads every contact and deal on each render; the 5 s auto-refresh costs 4-6 calls per refresh. The rest of the wait is network, rendering and the login proxy, which have not been measured. Bruno still feels it as "a bit slow", so the next step is to ask which flow, or time it in his own browser. `TIMING_LOGS` is set to `0` in Vercel (off); set it to `1` and redeploy to measure again.
 
 Suggested next (offered to Bruno, not yet chosen): the small fixes above in one PR; projects closer to ClickUp (filters by assignee/priority/due date, a "my tasks" page, overdue link on Home, more API endpoints); show a company's/deal's projects on its page; auto-refresh on Home/Calendar/Contacts/Quotes; hardening.
 
@@ -130,8 +130,8 @@ Newest first. One block per PR, with the date, what was checked, what was not, a
 - Every single call is 17-122 ms, most 20-50 ms. A page is 3-8 calls, 100-330 ms of database time against 350-750 ms of wall time, so most of the wait is outside the database (network from the sandbox, rendering, the login proxy). This was measured from the cloud sandbox, not from Bruno's iPad.
 - Tasks and Home each query `deals` twice; Tasks also loads every contact and deal on every render. Cheap to trim, but each is only 20-35 ms.
 - The 5 s auto-refresh on Tasks and Pipeline costs 4-6 calls (about 145-225 ms) per refresh while the tab is open.
-- The log line's `region` field read `cle1` for most requests and `dub1` for some, while `x-vercel-id` of `/login` said `dub1`. Not understood; call latencies of 20-50 ms suggest the functions are next to the database. Check in the Vercel dashboard before relying on it.
-- `TIMING_LOGS` is still on in Production until Bruno says to turn it off (delete the variable or set it empty).
+- The log line's `region` field read `cle1` for most requests and `dub1` for some, while `x-vercel-id` of `/login` said `dub1`. Checked afterwards: the production deployment lists `regions: ["dub1"]` in the Vercel API, and call latencies of 20-50 ms fit that; the `region` field in the log lines is probably not the function region. Not resolved beyond that.
+- `TIMING_LOGS` was later set to `0` in Vercel, which turns it off (the code only logs for `1`).
 - Throwaway user and data deleted afterwards. Not checked: any other page, a phone, a slow network.
 
 ### Fewer database round trips per page (2026-12-14): all passed
