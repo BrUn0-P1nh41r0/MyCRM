@@ -37,6 +37,8 @@ MyCRM is a CRM the owner (based in Portugal; the app is pt-PT first) built for h
 15. **API** `/api/v1` with personal tokens (Settings → API access, owner only, token bound to a staff user, shown once, only its SHA-256 stored). Endpoints: members; projects (list, create, read with tasks); tasks (create, patch); subtasks (create, patch); comments (create). **No delete endpoints.** All queries run with the service key and are scoped by hand to the token's organization (`src/lib/api.ts`). No rate limit, no expiry.
 16. Auto refresh every 5 s on Projects, Pipeline and Tasks pages (`src/app/(app)/auto-refresh.tsx`), skipped while the tab is hidden, the cursor is in a field, a dialog/details panel is open, or a drag is in progress.
 
+17. Vercel functions pinned to `dub1` (`vercel.json`) to sit next to the Supabase database (West EU, Ireland); the Vercel default `iad1` made every click cross the Atlantic several times.
+
 Migrations (all applied to the live database): 0001 foundation, 0002 contacts/companies, 0003 deals, 0004 tasks, 0005 quotes, 0006 email, 0007 gmail, 0008 template channel, 0009 automations, 0010 staff, 0011 lock sent quotes, 0012 owner-only deletes, 0013 restore_backup, 0014 pipeline_hidden, 0015 one quote per deal, 0016 generic NIF, 0017 projects, 0018 subtasks and comments, 0019 api_tokens (+ service-role grants), 0020 internal projects, 0021 task position.
 
 ## 3. Run it locally
@@ -80,6 +82,8 @@ The internal project **MyCRM** on the live board holds the backlog (see section 
 ## 6. Open items and ideas
 
 On the MyCRM project board (to do): rotate `TOKEN_ENCRYPTION_KEY` (Fix 6, **on hold until Bruno says so**: needs the new key in Vercel and the Gmail mailbox reconnected), gap in quote numbering after deleting a draft, a refused duplicate NIF shows "NIF inválido", mismatched company/contact pairs are not refused server-side, English strings only type-checked, no automated test for the Team owner checks, API cannot edit projects and has no rate limit/expiry.
+
+Slow clicks: most forms have no pending state, so a double click can submit twice (quotes without a deal can duplicate). Planned: shared submit button with `useFormStatus` on the main create forms.
 
 Suggested next (offered to Bruno, not yet chosen): the small fixes above in one PR; projects closer to ClickUp (filters by assignee/priority/due date, a "my tasks" page, overdue link on Home, more API endpoints); show a company's/deal's projects on its page; auto-refresh on Home/Calendar/Contacts/Quotes; hardening.
 
