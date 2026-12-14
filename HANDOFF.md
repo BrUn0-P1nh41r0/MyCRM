@@ -6,11 +6,11 @@ No secrets are in this file or in the repo. Never put any there.
 
 ## 1. What this is
 
-MyCRM is a CRM the owner (Bruno, Portugal, writes in English to Claude but the app is pt-PT first) built for his own company, which sells websites. It is tenant-ready (every table has `organization_id` plus row-level security) but there is no billing. It is meant to be reusable for future projects.
+MyCRM is a CRM the owner (based in Portugal; the app is pt-PT first) built for his own company, which sells websites. It is tenant-ready (every table has `organization_id` plus row-level security) but there is no billing. It is meant to be reusable for future projects.
 
-- Live site: https://mycrm-delta.vercel.app (every push/merge to `main` deploys on Vercel)
+- Live site: private production deployment on Vercel (every push/merge to `main` deploys)
 - Repo: https://github.com/BrUn0-P1nh41r0/MyCRM
-- Stack: Next.js 16.5.1 (App Router, TypeScript, Tailwind 4), Supabase (Postgres, Auth, RLS), Vercel. Supabase project ref `ihclttejiosmvagjsnwp`.
+- Stack: Next.js 16.5.1 (App Router, TypeScript, Tailwind 4), Supabase (Postgres, Auth, RLS), Vercel.
 - Locale: pt-PT default plus English (`src/i18n/index.ts`). EUR, NIF, IVA, GDPR. Invoicing is out of scope; quotes are in.
 - Public signups are OFF. Staff accounts are created server-side by the owner in Settings → Team.
 - The owner is the only `owner`; other users are `member` (staff). Deleting anything is owner-only (`can_delete()`).
@@ -73,9 +73,9 @@ Checks before every PR: `npx tsc --noEmit`, `npm run lint`, `npm test` (31 unit 
 
 ## 5. Using the API as an assistant
 
-A staff user "Claude" exists in the owner's organization, with an API token (created in Settings → API access). In a cloud session the token is stored as a Network secret for host `mycrm-delta.vercel.app`, so the proxy adds the header automatically; just `curl https://mycrm-delta.vercel.app/api/v1/projects`. Locally, send `Authorization: Bearer <token>` yourself and ask Bruno for the token through a secure channel, never chat.
+A staff user for the assistant exists in the owner's organization, with an API token (created in Settings → API access). In a cloud session the token can be stored as a network secret so the proxy adds the header. Locally, send `Authorization: Bearer <token>` yourself; get the token from the owner through a secure channel, never chat, and never commit it.
 
-The internal project **MyCRM** on the live board (id `11ae1fea-013d-4313-9a99-c84d500afc44`) holds the backlog (see section 6). Bruno wanted Claude to be able to create, move and comment tasks there. Do not delete anything; the API cannot, and only the owner can in the app. There is a leftover card "Live test 1" in Done that Bruno may delete.
+The internal project **MyCRM** on the live board holds the backlog (see section 6). Bruno wanted Claude to be able to create, move and comment tasks there. Do not delete anything; the API cannot, and only the owner can in the app.
 
 ## 6. Open items and ideas
 
