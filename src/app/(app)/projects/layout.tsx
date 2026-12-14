@@ -3,7 +3,7 @@ import { allRows } from "@/lib/paged";
 import { createClient } from "@/lib/supabase/server";
 import { Modal } from "../modal";
 import { createProject } from "./actions";
-import { SidebarLink } from "./sidebar-link";
+import { SidebarList, type SideProject } from "./sidebar-list";
 import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
@@ -14,7 +14,7 @@ export default async function ProjectsLayout({ children }: { children: React.Rea
   const supabase = await createClient();
   const [projects, companies, deals] = await Promise.all([
     // The embedded count only counts tasks that are not done; the projects themselves are never filtered out.
-    allRows((a, b) => supabase.from("projects").select("id,name,project_tasks(count)").neq("project_tasks.status", "done").order("name").order("id").range(a, b)),
+    allRows((a, b) => supabase.from("projects").select("id,name,description,company_id,deal_id,internal,project_tasks(count)").neq("project_tasks.status", "done").order("name").order("id").range(a, b)),
     allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b)),
     allRows((a, b) => supabase.from("deals").select("id,title").order("title").order("id").range(a, b)),
   ]);
@@ -34,9 +34,9 @@ export default async function ProjectsLayout({ children }: { children: React.Rea
             </form>
           </Modal>
         </div>
-        <nav className="flex gap-1 overflow-x-auto lg:flex-col">
-          {projects.map((p) => <SidebarLink key={p.id} href={`/projects/${p.id}`} name={p.name} count={(p.project_tasks as unknown as { count: number }[])[0]?.count ?? 0} />)}
-        </nav>
+        <SidebarList
+          projects={projects.map((p) => ({ id: p.id, name: p.name, description: p.description, company_id: p.company_id, deal_id: p.deal_id, internal: p.internal, count: (p.project_tasks as unknown as { count: number }[])[0]?.count ?? 0 })) satisfies SideProject[]}
+          companies={companies.map((c) => ({ id: c.id, label: c.name }))} deals={deals.map((d) => ({ id: d.id, label: d.title }))} t={t as unknown as Record<string, string>} />
       </aside>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
