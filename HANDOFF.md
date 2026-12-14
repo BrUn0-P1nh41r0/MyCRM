@@ -113,6 +113,27 @@ Rules for testing on live: read-only by default (GET pages, `GET /api/v1/*`). An
 
 Newest first. One block per PR, with the date, what was checked, what was not, and anything odd. Open PRs get a PR comment instead.
 
+### Optional timing logs for database calls (2026-12-14): works, database is not the main cost
+`TIMING_LOGS=1` was set in Vercel (Production) and the merge deployed. Throwaway owner clicked through the app; `[timing]` lines read from the runtime logs and added per request (calls are partly parallel, so the sum is an upper bound on database wait and a lower bound on the page).
+
+| Flow | DB calls | Sum of ms | Slowest call | Browser wall time (from the cloud sandbox) |
+|---|---|---|---|---|
+| Open Home | 6 | 326 | 122 (HEAD tasks) | 475-726 ms |
+| Open Tasks | 7 (6 once the JWKS key is cached) | 274 (224) | 114 (automations) | 664 ms |
+| Open Pipeline | 4 | 238 | 70 (deals) | 345-508 ms |
+| Open Quotes | 3 | 97 | 42 (companies) | 395-458 ms |
+| Open a contact | 5 | 149 | 49 (memberships) | 518-738 ms |
+| Create a task (POST, then the page re-renders) | 1 + 6 | 50 + 156 | 50 | click to settled about 0.5 s |
+| Mark a task done (POST re-renders in the same request) | 7 | 214 | 39 | click to settled 526 ms |
+| Create a quote (POST, then the quote page) | 1 + 8 | 46 + 239 | 75 (quote_items) | click to quote page 744 ms |
+
+- Every single call is 17-122 ms, most 20-50 ms. A page is 3-8 calls, 100-330 ms of database time against 350-750 ms of wall time, so most of the wait is outside the database (network from the sandbox, rendering, the login proxy). This was measured from the cloud sandbox, not from Bruno's iPad.
+- Tasks and Home each query `deals` twice; Tasks also loads every contact and deal on every render. Cheap to trim, but each is only 20-35 ms.
+- The 5 s auto-refresh on Tasks and Pipeline costs 4-6 calls (about 145-225 ms) per refresh while the tab is open.
+- The log line's `region` field read `cle1` for most requests and `dub1` for some, while `x-vercel-id` of `/login` said `dub1`. Not understood; call latencies of 20-50 ms suggest the functions are next to the database. Check in the Vercel dashboard before relying on it.
+- `TIMING_LOGS` is still on in Production until Bruno says to turn it off (delete the variable or set it empty).
+- Throwaway user and data deleted afterwards. Not checked: any other page, a phone, a slow network.
+
 ### Fewer database round trips per page (2026-12-14): all passed
 - Functions run in Dublin: `x-vercel-id` of `/login` contains `dub1`.
 - Owner (throwaway user): Home, Tasks, Settings, contact, deal, company and Automations return 200 and show the delete buttons.
