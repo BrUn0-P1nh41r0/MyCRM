@@ -1,0 +1,94 @@
+# MyCRM handoff
+
+Everything built and decided so far, so a new Claude session (for example the VS Code extension) can continue without the old chat.
+Read this file first, then `README.md` (user-facing features and setup) and `AGENTS.md` (Next.js warning).
+No secrets are in this file or in the repo. Never put any there.
+
+## 1. What this is
+
+MyCRM is a CRM the owner (Bruno, Portugal, writes in English to Claude but the app is pt-PT first) built for his own company, which sells websites. It is tenant-ready (every table has `organization_id` plus row-level security) but there is no billing. It is meant to be reusable for future projects.
+
+- Live site: https://mycrm-delta.vercel.app (every push/merge to `main` deploys on Vercel)
+- Repo: https://github.com/BrUn0-P1nh41r0/MyCRM
+- Stack: Next.js 16.5.1 (App Router, TypeScript, Tailwind 4), Supabase (Postgres, Auth, RLS), Vercel. Supabase project ref `ihclttejiosmvagjsnwp`.
+- Locale: pt-PT default plus English (`src/i18n/index.ts`). EUR, NIF, IVA, GDPR. Invoicing is out of scope; quotes are in.
+- Public signups are OFF. Staff accounts are created server-side by the owner in Settings → Team.
+- The owner is the only `owner`; other users are `member` (staff). Deleting anything is owner-only (`can_delete()`).
+
+### Next.js is not the one you know
+`AGENTS.md` says it: this Next version has breaking changes. Read `node_modules/next/dist/docs/` before using an API. Things already learned: `params` and `searchParams` are Promises; middleware is `src/proxy.ts`; route files export only handlers; `"use server"` files may only export async functions (shared constants go in `src/lib`); `serverExternalPackages: ["pdfkit"]`; `experimental.serverActions.bodySizeLimit: "4mb"`.
+
+## 2. What is built (all merged to `main`)
+
+1. Foundation, auth, roles, org/profile.
+2. Contacts and Companies (CSV import/export, tags, GDPR export/delete, interactions/history, NIF validation, generic consumer NIF `999999990` may repeat).
+3. Sales pipeline (9 stages: lead, contacted, discovery_call, proposal_sent, negotiation, won, in_production, delivered, lost). Board with per-stage totals, drag and "move to" select, per-user hidden stages saved on the profile (`profiles.pipeline_hidden`).
+4. Tasks (sales follow-ups: call/meeting/email) and Calendar.
+5. Quotes (numbering `YYYY/NNN`, PDF, frozen once sent by a DB trigger, email with PDF, recipient picker). One quote per deal; a quote requires a company.
+6. Email via Gmail (OAuth, encrypted refresh token, on-demand sync, revoke on disconnect). Gmail is in Testing mode (refresh token expires every 7 days; reconnect weekly).
+7. WhatsApp click-to-chat (no API yet; Cloud API later).
+8. Reports and Home dashboard.
+9. Automations (stage-based follow-up tasks).
+10. Staff accounts, backup download and restore (`restore_backup()` RPC, owner only, empty org only).
+11. Quote to deal automation: sending/accepting/rejecting/reverting a quote moves the deal (`src/lib/deal-stage.ts`).
+12. Linked pickers: choosing a company filters contacts/deals everywhere (deals, quotes, tasks).
+13. Dark restyle, phone layout, hamburger side drawer below 1024px, installable on iPhone/iPad home screen (manifest, icons, safe areas, 16px inputs, extra nav top space only on touch screens ≥700px to avoid the iPadOS top-edge blur).
+14. **Projects** (ClickUp-style, separate from `tasks`): projects with optional company/deal or **Internal**; board columns todo / in_progress / in_review / done; task window (native `<dialog>`) with fields, subtasks, comments; priorities, due date, assignee; manual order inside a column (`position`, drag onto a card or ↑ ↓ buttons; computed server-side in `moveProjectTask`).
+15. **API** `/api/v1` with personal tokens (Settings → API access, owner only, token bound to a staff user, shown once, only its SHA-256 stored). Endpoints: members; projects (list, create, read with tasks); tasks (create, patch); subtasks (create, patch); comments (create). **No delete endpoints.** All queries run with the service key and are scoped by hand to the token's organization (`src/lib/api.ts`). No rate limit, no expiry.
+16. Auto refresh every 5 s on Projects, Pipeline and Tasks pages (`src/app/(app)/auto-refresh.tsx`), skipped while the tab is hidden, the cursor is in a field, a dialog/details panel is open, or a drag is in progress.
+
+Migrations (all applied to the live database): 0001 foundation, 0002 contacts/companies, 0003 deals, 0004 tasks, 0005 quotes, 0006 email, 0007 gmail, 0008 template channel, 0009 automations, 0010 staff, 0011 lock sent quotes, 0012 owner-only deletes, 0013 restore_backup, 0014 pipeline_hidden, 0015 one quote per deal, 0016 generic NIF, 0017 projects, 0018 subtasks and comments, 0019 api_tokens (+ service-role grants), 0020 internal projects, 0021 task position.
+
+## 3. Run it locally
+
+```bash
+git clone https://github.com/BrUn0-P1nh41r0/MyCRM.git && cd MyCRM
+npm install
+cp .env.example .env.local   # fill in the values below yourself; never commit
+npm run dev                   # http://localhost:3000
+```
+
+`.env.local` needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Optional: `SUPABASE_SERVICE_ROLE_KEY` (Team and API tokens), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` (Gmail). **Local points at the real database**: anything created or deleted locally is real data. Prefer a second Supabase project for experiments.
+
+Checks before every PR: `npx tsc --noEmit`, `npm run lint`, `npm test` (31 unit tests, `node --test src/lib/*.test.ts`), `npm run test:db` (13 DB scenarios; needs `SUPABASE_ACCESS_TOKEN` and the project ref, runs as throwaway users in rolled-back transactions), `npm run build`.
+
+## 4. How to work with Bruno (standing instructions)
+
+- Use **ponytail "lazy senior dev" mode**: the smallest complete change. End replies with what was skipped or not checked, and any risk.
+- Open the PR for each piece of work without asking. Refer to PRs by their name, not their number. Bruno merges them himself; check a PR is actually merged before assuming it.
+- After every completed main task run `graphify update .` (knowledge graph in `graphify-out/`).
+- Update the README in the same commit as the work.
+- Commit messages end with the two trailer lines the session gives (Co-Authored-By and Claude-Session). PR bodies end with the "Generated with Claude Code" line. Never put model identifiers in commits or PRs. Never commit secrets.
+- **Secrets:** never ask Bruno to paste tokens/passwords in chat. For API hosts use the `request_credential` tool (or Bruno adds a Network secret in the environment settings himself). For env vars he adds them in Vercel.
+- Branch per piece of work from `origin/main`: `git checkout -q --no-track -B claude/<topic>-$(date +%s) origin/main`, push with `git push -q -u origin HEAD`, open the PR with `gh api repos/BrUn0-P1nh41r0/MyCRM/pulls -X POST ...` (`gh pr` porcelain is blocked in the cloud sandbox).
+- Verify UI changes in a real browser (Playwright, desktop 1280 and phone 390; iPad 820x1180 and 1180x820 for tablet), send screenshots, and say plainly what was not tested (never claim an iPad/real-device check you did not do).
+
+### Test data rules (important)
+- Browser checks use **only own throwaway users** (`@test.invalid`) and delete them afterwards. Scope every SQL statement to the throwaway user's own organization. Never run unfiltered writes against the live database.
+- The freeze trigger blocks deleting an org with non-draft quotes. Cleanup: `update quotes set status='draft' where organization_id in (<throwaway orgs>)`, then `delete from organizations where id in (...)`, then `delete from auth.users where email like '%@test.invalid'`.
+- DB test users: `99999999-9999-9999-9999-99999999990{1,2,3}` (A owner, B other org, M staff of A).
+- Real data must stay intact. Counts grow because Bruno uses the app himself.
+- PostgREST caps at 1000 rows: page with `allRows` (`src/lib/paged.ts`).
+- SQL on the live DB is applied through the Supabase Management API (a helper script in the old session scratchpad, not in the repo); migrations are applied there and also committed in `supabase/migrations`.
+
+## 5. Using the API as an assistant
+
+A staff user "Claude" exists in the owner's organization, with an API token (created in Settings → API access). In a cloud session the token is stored as a Network secret for host `mycrm-delta.vercel.app`, so the proxy adds the header automatically; just `curl https://mycrm-delta.vercel.app/api/v1/projects`. Locally, send `Authorization: Bearer <token>` yourself and ask Bruno for the token through a secure channel, never chat.
+
+The internal project **MyCRM** on the live board (id `11ae1fea-013d-4313-9a99-c84d500afc44`) holds the backlog (see section 6). Bruno wanted Claude to be able to create, move and comment tasks there. Do not delete anything; the API cannot, and only the owner can in the app. There is a leftover card "Live test 1" in Done that Bruno may delete.
+
+## 6. Open items and ideas
+
+On the MyCRM project board (to do): rotate `TOKEN_ENCRYPTION_KEY` (Fix 6, **on hold until Bruno says so**: needs the new key in Vercel and the Gmail mailbox reconnected), gap in quote numbering after deleting a draft, a refused duplicate NIF shows "NIF inválido", mismatched company/contact pairs are not refused server-side, English strings only type-checked, no automated test for the Team owner checks, API cannot edit projects and has no rate limit/expiry.
+
+Suggested next (offered to Bruno, not yet chosen): the small fixes above in one PR; projects closer to ClickUp (filters by assignee/priority/due date, a "my tasks" page, overdue link on Home, more API endpoints); show a company's/deal's projects on its page; auto-refresh on Home/Calendar/Contacts/Quotes; hardening.
+
+Other known limits: drag and drop does not work on touch (use the dropdown and ↑ ↓); no offline mode; the home-screen app keeps its own login; position halving loses precision after ~50 moves into the same gap (noted in code).
+
+## 7. Reminders and ClickUp
+
+Scheduled reminders only reach a live session: Supabase access-token renewal (Tuesdays), Gmail reconnect (Wednesdays, because of Testing mode), backup download (Fridays; Settings → download backup, the free Supabase plan has no backups). ClickUp: earlier work was tracked there (tags `claude` for Claude's work, `you` for Bruno's), but the daily MCP limit was hit and there are no ClickUp tasks for work after Fix 7; the new in-app Projects board replaces that idea.
+
+## 8. Where things live
+
+`src/app/(app)/<area>/` pages and server actions; `src/lib/` pure logic with tests (`*.test.ts`); `src/lib/supabase/` clients (`admin.ts` is service role, server only); `src/app/api/v1/` token API; `supabase/migrations/` SQL; `supabase/tests/run.py` DB security tests; `src/i18n/index.ts` all strings (add every key to both `en` and `ptPT`); `src/app/globals.css` dark theme tokens (accent `#5560e8`, `bg-accent`), `src/proxy.ts` session refresh and login redirect (excludes `api/v1/`, the manifest and image files).
