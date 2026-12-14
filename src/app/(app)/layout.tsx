@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getT } from "@/i18n";
 import { NavLink } from "./nav-link";
 import { NavMenu } from "./nav-menu";
+import { PageWidth } from "./page-width";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const t = await getT();
@@ -23,7 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <NavLink href="/companies">{t.companies}</NavLink>
         <NavLink href="/settings" className="lg:ml-auto">{t.settings}</NavLink>
       </NavMenu>
-      <div className="mx-auto w-full max-w-5xl flex-1 p-6">{children}</div>
+      <PageWidth>{children}</PageWidth>
     </div>
   );
 }

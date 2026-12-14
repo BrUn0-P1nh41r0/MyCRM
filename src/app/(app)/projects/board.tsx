@@ -58,7 +58,7 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, 
           return (
             <section key={status} aria-label={t[`ps_${status}`]} onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { const id = e.dataTransfer.getData("text/plain"); setOverId(null); if (id) move(id, status); }}
-              className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-2">
+              className="min-w-0 rounded-xl border border-zinc-800 bg-zinc-900/50 p-2">
               <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold">
                 <span className={`size-2 rounded-full ${STATUS_DOT[status]}`} aria-hidden />{t[`ps_${status}`]}
                 <span className="ml-auto text-xs font-normal text-zinc-500">{list.length}</span>
@@ -72,7 +72,7 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, 
                     <button type="button" onClick={() => setOpenId(k.id)} className="block w-full text-left">
                       <div className="flex items-start gap-2">
                         <span className={`mt-1.5 size-2 shrink-0 rounded-full ${PRIORITY_DOT[k.priority]}`} title={t[`pr_${k.priority}`]} />
-                        <span className={`font-medium ${status === "done" ? "text-zinc-500 line-through" : ""}`}>{k.title}</span>
+                        <span className={`min-w-0 font-medium [overflow-wrap:anywhere] ${status === "done" ? "text-zinc-500 line-through" : ""}`}>{k.title}</span>
                       </div>
                       {(k.due_date || k.assignee_id || subs(k).length > 0 || coms(k).length > 0) && (
                         <div className="mt-0.5 flex flex-wrap gap-x-2 pl-4 text-xs text-zinc-500">
