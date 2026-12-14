@@ -26,8 +26,8 @@ export async function GET() {
   const supabase = await createClient();
   if (!(await canDelete(supabase))) return new Response("Only the owner can download a backup.", { status: 403 });
   try {
-    const tables: Record<string, unknown[]> = {};
-    for (const t of Object.keys(TABLES)) tables[t] = await readAll(supabase, t);
+    const names = Object.keys(TABLES);
+    const tables = Object.fromEntries(await Promise.all(names.map(async (t) => [t, await readAll(supabase, t)] as const)));
     return new Response(JSON.stringify({ exported_at: new Date().toISOString(), tables }), {
       headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="mycrm-backup-${todayLisbon()}.json"`, "Cache-Control": "no-store" },
     });
