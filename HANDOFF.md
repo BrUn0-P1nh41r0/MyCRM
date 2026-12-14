@@ -116,6 +116,12 @@ Rules for testing on live: read-only by default (GET pages, `GET /api/v1/*`). An
 
 Newest first. One block per PR, with the date, what was checked, what was not, and anything odd. Open PRs get a PR comment instead.
 
+### Projects: Delete in the menu, no overview page (2026-12-14): all passed
+Throwaway owner and staff on the live site, after the merge deployed. The same checks were first commented on the PR while it was open.
+- `/projects` with no cookie opens the first project by name; the top-menu Projects reopens the last one used; if that project was deleted it falls back to the first, no error; with no projects it shows "No projects yet".
+- Owner menu: Edit and a red "Delete project" with a confirm (cancel keeps it, OK deletes it and its tasks and lands on another project). Staff menu: Edit only. Old delete button under the board is gone. Internal badge readable. Create from "+" opens the new board. Phone menu fits; no console errors.
+- Not checked: the failed-create error message (the form blocks an empty name first); the last_project cookie when another user logs in on the same browser.
+
 ### Projects fill the screen, long titles wrap (2026-12-14): all passed
 Throwaway owner on the live site, after the merge deployed. The same checks were first commented on the PR while it was open.
 - Board columns equal width: 237 px at 1280, 397 px at 1920; no sideways scroll at any size.
