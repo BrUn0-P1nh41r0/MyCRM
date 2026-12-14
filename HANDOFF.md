@@ -116,6 +116,14 @@ Rules for testing on live: read-only by default (GET pages, `GET /api/v1/*`). An
 
 Newest first. One block per PR, with the date, what was checked, what was not, and anything odd. Open PRs get a PR comment instead.
 
+### Projects fill the screen, long titles wrap (2026-12-14): all passed
+Throwaway owner on the live site, after the merge deployed. The same checks were first commented on the PR while it was open.
+- Board columns equal width: 237 px at 1280, 397 px at 1920; no sideways scroll at any size.
+- A card with TOKEN_ENCRYPTION_KEY and a 78-character word with no spaces both wrap inside their card and column.
+- Home, Contacts and Tasks keep the 1024 px column; Home to Projects to Home switches width and ends narrow.
+- iPad 820 and phone 390: no sideways scroll, open-task pop-up opens and fits; no console errors.
+- Not checked: a one-frame width flash on a slow connection. Odd but not from this PR: the "Internal" badge on the project title is dark on dark.
+
 ### Projects look like ClickUp: sidebar, tasks first, pop-ups (2026-12-14): all passed
 Throwaway owner and staff on the live site, after the merge deployed. Earlier rounds were commented on the PR while it was open (it found the Edit menu click doing nothing, the unreadable sidebar heading and the missing "N open" counts; all fixed before merge).
 - Sidebar lists projects with open-task counts (done tasks not counted). Hover `⋯` (always visible on touch) opens a menu with Edit; the Edit pop-up opens filled with the clicked project, saves name, description, company, deal and internal, and is fresh on every open.
