@@ -39,6 +39,7 @@ MyCRM is a CRM the owner (based in Portugal; the app is pt-PT first) built for h
 
 17. Vercel functions pinned to `dub1` (`vercel.json`) to sit next to the Supabase database (West EU, Ireland); the Vercel default `iad1` made every click cross the Atlantic several times.
 18. Double-click guard: `Submit` (`src/app/(app)/submit.tsx`) disables a form's button while its server action runs; use it instead of `<button>` in every `<form action>`.
+19. Fewer database round trips: `canDelete` reads the session with `getClaims()` (local) instead of `getUser()` (network); Home and Tasks fetch it in parallel with their data. Latency not measured (no way to time logged-in pages from Claude); ask Bruno which clicks are still slow.
 
 Migrations (all applied to the live database): 0001 foundation, 0002 contacts/companies, 0003 deals, 0004 tasks, 0005 quotes, 0006 email, 0007 gmail, 0008 template channel, 0009 automations, 0010 staff, 0011 lock sent quotes, 0012 owner-only deletes, 0013 restore_backup, 0014 pipeline_hidden, 0015 one quote per deal, 0016 generic NIF, 0017 projects, 0018 subtasks and comments, 0019 api_tokens (+ service-role grants), 0020 internal projects, 0021 task position.
 
