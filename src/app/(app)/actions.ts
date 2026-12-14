@@ -95,19 +95,24 @@ export async function importContacts(_: unknown, f: FormData) {
   const byEmail = new Map(existing.map((c) => [c.email!.toLowerCase(), c.id]));
   let created = 0, updated = 0, skipped = 0;
   const fresh: Record<string, unknown>[] = [];
+  const changes = new Map<string, Record<string, unknown>>(); // by contact id, so an existing email listed twice in the file is updated once (the last row wins) and parallel updates never race
   for (const r of rows) {
     if (!r.full_name) { skipped++; continue; }
     const email = r.email.toLowerCase() || null;
     const values = { full_name: r.full_name, email, phone: r.phone || null, job_title: r.job_title || null, source: r.source || null, company_id: byName.get(r.company.toLowerCase()) ?? null };
     const id = email ? byEmail.get(email) : undefined;
     if (id === "new") { skipped++; continue; } // same email twice in the file
-    if (id) {
-      const { error } = await supabase.from("contacts").update(values).eq("id", id);
-      if (error) skipped++; else updated++;
-    } else {
+    if (id) changes.set(id, values);
+    else {
       if (email) byEmail.set(email, "new");
       fresh.push(values);
     }
+  }
+  // Updates run 25 at a time instead of one after the other.
+  const todo = [...changes];
+  for (let i = 0; i < todo.length; i += 25) {
+    const res = await Promise.all(todo.slice(i, i + 25).map(([id, values]) => supabase.from("contacts").update(values).eq("id", id)));
+    for (const { error } of res) if (error) skipped++; else updated++;
   }
   // New rows go in chunks; if a chunk is refused, retry its rows one by one so one bad row costs only itself.
   for (let i = 0; i < fresh.length; i += 200) {
