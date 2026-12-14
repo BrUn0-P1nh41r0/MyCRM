@@ -7,6 +7,7 @@ import { createTemplate, deleteTemplate, disconnectMail, syncNow } from "../mail
 import { restoreBackup, saveSettings } from "./actions";
 import { ApiTokens } from "./api-tokens";
 import { changePassword, createStaff, removeStaff } from "./staff-actions";
+import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -46,7 +47,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <input name="email" type="email" defaultValue={o?.email ?? ""} placeholder={t.email} aria-label={t.email} className={input} />
         <input name="phone" defaultValue={o?.phone ?? ""} placeholder={t.phone} aria-label={t.phone} className={input} />
         <input name="website" defaultValue={o?.website ?? ""} placeholder={t.website} aria-label={t.website} className={`${input} col-span-2`} />
-        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.save}</button>
+        <Submit className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.save}</Submit>
       </form>}
 
       <h2 className="mt-6 text-xl font-semibold">{t.mailbox}</h2>
@@ -57,8 +58,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <p className="text-sm">{t.connectedAs} <b>{conn.email}</b> · {t.lastSynced}: {conn.last_synced_at ? new Date(conn.last_synced_at).toLocaleString() : t.never}</p>
           <p className="text-sm text-zinc-500">{t.syncNote}</p>
           <div className="flex gap-2">
-            <form action={syncNow}><button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.syncNow}</button></form>
-            <form action={disconnectMail}><button className="rounded border border-red-600 px-3 py-2 text-sm text-red-600">{t.disconnectMailbox}</button></form>
+            <form action={syncNow}><Submit className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.syncNow}</Submit></form>
+            <form action={disconnectMail}><Submit className="rounded border border-red-600 px-3 py-2 text-sm text-red-600">{t.disconnectMailbox}</Submit></form>
           </div>
         </div>
       ) : <a href="/api/google/connect" className="w-fit rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.connectMailbox}</a>}
@@ -67,14 +68,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <p className="text-sm text-zinc-500">{t.templateHint}</p>
       <ul>{templates?.map((x) => (
         <li key={x.id} className="flex justify-between border-b border-zinc-200 py-1 dark:border-zinc-800"><span>{x.name} <span className="text-xs text-zinc-500">· {x.channel === "whatsapp" ? t.whatsapp : t.email}</span></span>
-          {mayDelete && <form action={deleteTemplate.bind(null, x.id)}><button aria-label={tr.delete} className="text-red-600">×</button></form>}</li>
+          {mayDelete && <form action={deleteTemplate.bind(null, x.id)}><Submit aria-label={tr.delete} className="text-red-600">×</Submit></form>}</li>
       ))}</ul>
       <form action={createTemplate} className="grid grid-cols-1 gap-2">
         <input name="name" required placeholder={t.templateName} aria-label={t.templateName} className={input} />
         <select name="channel" aria-label={t.channel} className={input}><option value="email">{t.email}</option><option value="whatsapp">{t.whatsapp}</option></select>
         <input name="subject" placeholder={`${t.subject} (${t.email})`} aria-label={t.subject} className={input} />
         <textarea name="body" required rows={4} placeholder={t.message} aria-label={t.message} className={input} />
-        <button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.newTemplate}</button>
+        <Submit className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.newTemplate}</Submit>
       </form>
 
       {mayDelete && <>
@@ -84,7 +85,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         {restore && <p className={`text-sm ${restore === "ok" ? "text-green-700" : "text-red-600"}`}>{tr[`restore_${restore}`]}</p>}
         <form action={restoreBackup} className="flex flex-wrap items-center gap-2">
           <input type="file" name="file" accept=".json,application/json" required aria-label={t.restoreBackup} className="text-sm" />
-          <button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.restoreBackup}</button>
+          <Submit className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.restoreBackup}</Submit>
         </form>
         <p className="text-sm text-zinc-500">{t.restoreHint}</p>
       </>}
@@ -95,12 +96,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <>
           <ul>{team.map((m) => (
             <li key={m.user_id} className="flex justify-between border-b border-zinc-200 py-1 dark:border-zinc-800"><span>{m.email} <span className="text-xs text-zinc-500">· {m.role === "owner" ? t.owner : t.staffRole}</span></span>
-              {m.role !== "owner" && <form action={removeStaff.bind(null, m.user_id)}><button className="text-red-600">{t.delete}</button></form>}</li>
+              {m.role !== "owner" && <form action={removeStaff.bind(null, m.user_id)}><Submit className="text-red-600">{t.delete}</Submit></form>}</li>
           ))}</ul>
           <form action={createStaff} className="grid grid-cols-2 gap-2">
             <input name="email" type="email" required placeholder={t.email} aria-label={t.email} className={input} />
             <input name="password" type="text" required minLength={8} placeholder={t.tempPassword} aria-label={t.tempPassword} autoComplete="off" className={input} />
-            <button className="col-span-2 rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.createStaff}</button>
+            <Submit className="col-span-2 rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.createStaff}</Submit>
           </form>
           <p className="text-sm text-zinc-500">{t.staffHint}</p>
         </>
@@ -112,7 +113,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       </>}
       <form action={changePassword} className="grid grid-cols-2 gap-2">
         <input name="password" type="password" required minLength={8} placeholder={t.newPassword} aria-label={t.newPassword} autoComplete="new-password" className={input} />
-        <button className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.changePassword}</button>
+        <Submit className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.changePassword}</Submit>
       </form>
     </div>
   );

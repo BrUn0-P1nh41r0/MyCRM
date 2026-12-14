@@ -7,6 +7,7 @@ import { Board } from "./board";
 import { allRows } from "@/lib/paged";
 import { Tile } from "../tile";
 import { CompanyContact } from "../company-contact";
+import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -43,7 +44,7 @@ export default async function Pipeline() {
         <input name="value_monthly" inputMode="decimal" placeholder={t.valueMonthly} className={input} />
         <CompanyContact companies={companies} contacts={contacts} labels={{ company: t.company, contact: t.contact, none: t.none }} className={input} />
         <input name="expected_close" type="date" aria-label={t.expectedClose} className={input} />
-        <button className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</button>
+        <Submit className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</Submit>
       </form>
     </div>
   );

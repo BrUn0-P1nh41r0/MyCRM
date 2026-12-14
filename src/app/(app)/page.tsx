@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { TaskRow, type TaskItem } from "./tasks/task-row";
 import { Tile } from "./tile";
 import { setLocale, signOut } from "../actions";
+import { Submit } from "@/app/(app)/submit";
 
 export default async function Home() {
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
@@ -72,7 +73,7 @@ export default async function Home() {
           ))}
         </div>
         <form action={signOut}>
-          <button className="rounded-lg border px-3 py-1.5">{t.signOut}</button>
+          <Submit className="rounded-lg border px-3 py-1.5">{t.signOut}</Submit>
         </form>
       </div>
     </main>

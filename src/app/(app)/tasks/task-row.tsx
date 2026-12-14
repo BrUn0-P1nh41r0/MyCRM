@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { deleteTask, setTaskDone } from "../actions";
+import { Submit } from "@/app/(app)/submit";
 
 export type TaskItem = {
   id: string; title: string; kind: string; due_date: string; due_time: string | null; done: boolean;
@@ -10,7 +11,7 @@ export function TaskRow({ task: k, t, overdue, mayDelete }: { task: TaskItem; t:
   return (
     <li className="flex flex-wrap items-center gap-3 py-2">
       <form action={setTaskDone.bind(null, k.id, !k.done)}>
-        <button className="rounded border px-2 py-1 text-sm">{k.done ? t.reopen : t.markDone}</button>
+        <Submit className="rounded border px-2 py-1 text-sm">{k.done ? t.reopen : t.markDone}</Submit>
       </form>
       <div className="flex-1">
         <div className={k.done ? "line-through opacity-60" : "font-medium"}>{k.title}</div>
@@ -21,7 +22,7 @@ export function TaskRow({ task: k, t, overdue, mayDelete }: { task: TaskItem; t:
         </div>
       </div>
       {mayDelete && <form action={deleteTask.bind(null, k.id)}>
-        <button className="text-sm text-red-600" aria-label={`${t.delete}: ${k.title}`}>{t.delete}</button>
+        <Submit className="text-sm text-red-600" aria-label={`${t.delete}: ${k.title}`}>{t.delete}</Submit>
       </form>}
     </li>
   );

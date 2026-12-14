@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createContact } from "../actions";
 import { ImportForm } from "./import-form";
 import { allRows } from "@/lib/paged";
+import { Submit } from "@/app/(app)/submit";
 
 const PAGE = 25;
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
@@ -55,7 +56,7 @@ export default async function Contacts({ searchParams }: { searchParams: Promise
           <option value="">{t.company}: {t.none}</option>
           {companies?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</button>
+        <Submit className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</Submit>
       </form>
       <ImportForm t={t} />
     </div>
