@@ -115,6 +115,12 @@ Rules for testing on live: read-only by default (GET pages, `GET /api/v1/*`). An
 
 Newest first. One block per PR, with the date, what was checked, what was not, and anything odd. Open PRs get a PR comment instead.
 
+### Projects look like ClickUp: sidebar, tasks first, pop-ups (2026-12-14): all passed
+Throwaway owner and staff on the live site, after the merge deployed. Earlier rounds were commented on the PR while it was open (it found the Edit menu click doing nothing, the unreadable sidebar heading and the missing "N open" counts; all fixed before merge).
+- Sidebar lists projects with open-task counts (done tasks not counted). Hover `⋯` (always visible on touch) opens a menu with Edit; the Edit pop-up opens filled with the clicked project, saves name, description, company, deal and internal, and is fresh on every open.
+- Heading is readable, overview cards show "N open", staff can open Edit, phone layout fits, no console errors.
+- Not checked: a failed save losing typed text (code reading only).
+
 ### Faster CSV import and backup (2026-12-14): all passed
 Throwaway owner on the live site, after the merge deployed (commit "Faster CSV import and backup").
 - CSV of 62 rows into an org with 30 existing contacts: result line "29 created, 30 updated, 2 skipped", exactly as expected. The existing email listed twice ended with the last row's values (name, phone, job title); all 30 existing contacts got the new values; the 29 new contacts exist once each; the second row for a new email and the row without a name were the 2 skipped; an unrelated contact was untouched.
