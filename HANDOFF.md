@@ -99,14 +99,11 @@ Scheduled reminders only reach a live session: Supabase access-token renewal (Tu
 
 `src/app/(app)/<area>/` pages and server actions; `src/lib/` pure logic with tests (`*.test.ts`); `src/lib/supabase/` clients (`admin.ts` is service role, server only); `src/app/api/v1/` token API; `supabase/migrations/` SQL; `supabase/tests/run.py` DB security tests; `src/i18n/index.ts` all strings (add every key to both `en` and `ptPT`); `src/app/globals.css` dark theme tokens (accent `#5560e8`, `bg-accent`), `src/proxy.ts` session refresh and login redirect (excludes `api/v1/`, the manifest and image files).
 
-## 9. Testing from Claude Code on Bruno's Mac
+## 9. Two sessions: one writes code, one tests live
 
-What a local Claude Code session can and cannot reach (checked 2026-12-14):
+- **Local session (Claude Code on Bruno's Mac, VS Code):** writes code, runs `tsc`, lint, unit tests and the build, opens PRs with `gh pr create`. It has no login or token for the live site, so it cannot test logged-in pages or the API. It can still `curl` public things (`curl -sI <live url>/login | grep x-vercel-id` should read `dub1`) and read deployments and build logs through the Vercel connector (runtime logs carry no request timings).
+- **Cloud session (has the API token as a network secret for the live host):** tests the live site after a PR is merged and Vercel has deployed. It reads this file first, then calls `/api/v1` with `curl` (the proxy adds the token) and drives the app in a browser. Report what was checked and what was not (never claim an iPad or real-device check that was not done).
+- **Hand-off between them:** every PR body ends with a short "Test on live" list (page, click, what should happen). The cloud session works through the list and posts the result as a comment on the PR, or tells Bruno. Local does not merge or deploy; Bruno merges.
+- **Secrets:** tokens and passwords never go through chat or into the repo. The live URL is kept out of this file on purpose; the cloud session already has it.
 
-- **Public, no login:** `curl` to the live site works (pages redirect to `/login`, `/api/v1/*` answers 401 without a token). `curl -sI <live url>/login | grep x-vercel-id` shows the function region; it should read `dub1`.
-- **Vercel connector:** project, deployments and build logs are readable. Runtime logs hold only `console` output, no request timings.
-- **GitHub:** `gh` is installed and logged in; open PRs with `gh pr create`.
-- **Needs Bruno, never through chat:** the live URL (kept out of this file on purpose), an API token or a test login, `.env.local` values, `SUPABASE_ACCESS_TOKEN` for `npm run test:db`. Bruno puts them in his own shell or `.env.local`; read them from the environment and never print or commit them.
-- **No browser tool loaded and Playwright is not installed.** Say plainly which UI checks were not done.
-
-Rules for testing on the live site: read-only by default (GET pages, `GET /api/v1/*`). Any write uses only a throwaway `@test.invalid` user in its own organization and is cleaned up as in section 4; this is the one exception to "never write to the production database" in `CLAUDE.md`, and only because section 4 already requires it. Anything else on live data needs Bruno's say-so first.
+Rules for testing on live: read-only by default (GET pages, `GET /api/v1/*`). Any write uses only a throwaway `@test.invalid` user in its own organization and is cleaned up as in section 4. That is the one exception to "never write to the production database" in `CLAUDE.md`, allowed only because section 4 already requires it; anything else on live data needs Bruno's say-so first. The API token is bound to a staff user and cannot delete, so API writes to the MyCRM project board are fine, but do not touch other projects.
