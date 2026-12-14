@@ -5,6 +5,6 @@ export const timedFetch: typeof fetch = async (input, init) => {
   const start = performance.now();
   const res = await fetch(input, init);
   const url = new URL(input instanceof Request ? input.url : String(input));
-  console.log(`[timing] ${init?.method ?? "GET"} ${url.pathname}${url.search.slice(0, 60)} ${Math.round(performance.now() - start)}ms`);
+  console.log(`[timing] ${init?.method ?? "GET"} ${url.pathname} ${Math.round(performance.now() - start)}ms`);
   return res;
 };

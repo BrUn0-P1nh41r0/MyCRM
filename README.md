@@ -59,7 +59,7 @@ When a quote linked to a deal changes status, the deal follows: sent (by email o
 
 ## Staff accounts
 
-Slow page? Set `TIMING_LOGS=1` in Vercel and redeploy: every database call is then logged as `[timing] METHOD /path 23ms` in the runtime logs, one line per call, grouped per request by Vercel. Remove it when done.
+Slow page? Set `TIMING_LOGS=1` in Vercel and redeploy: every database call is then logged as `[timing] METHOD /path 23ms` (path only, never the query or the data) in the runtime logs, one line per call, grouped per request by Vercel. Remove it when done.
 
 The owner creates staff in `/settings` → Team (email plus a temporary password). Staff join the owner's organization as `member`: they see all CRM data, but cannot manage the team or edit company details, and everyone can change their own password there. Each user connects their own Gmail. Creating users needs the Supabase secret (service-role) key in the server environment as `SUPABASE_SERVICE_ROLE_KEY` (Vercel → Settings → Environment Variables, never in the code); without it the Team section only shows a hint. Removing a staff member deletes their account (their tasks, contacts and deals stay). Turning off public signups in Supabase does not affect this, because accounts are created by the server, not by the public signup form.
 
