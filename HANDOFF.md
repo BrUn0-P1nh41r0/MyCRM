@@ -114,6 +114,14 @@ Rules for testing on live: read-only by default (GET pages, `GET /api/v1/*`). An
 
 Newest first. One block per PR, with the date, what was checked, what was not, and anything odd. Open PRs get a PR comment instead.
 
+### Faster CSV import and backup (2026-12-14): all passed
+Throwaway owner on the live site, after the merge deployed (commit "Faster CSV import and backup").
+- CSV of 62 rows into an org with 30 existing contacts: result line "29 created, 30 updated, 2 skipped", exactly as expected. The existing email listed twice ended with the last row's values (name, phone, job title); all 30 existing contacts got the new values; the 29 new contacts exist once each; the second row for a new email and the row without a name were the 2 skipped; an unrelated contact was untouched.
+- Backup: 200 JSON, the same 16 tables, row counts equal the database for every table checked (contacts 62/62, companies, deals, quotes, quote items, tasks, automations, email templates, organizations).
+- Scale: a second CSV of 1,200 rows (30 updates + 1,170 new) imported in about 1.8 s ("1170 created, 30 updated, 0 skipped"). Backup with 1,232 contacts (more than one 1,000-row page, read in parallel) returned all 1,232 with distinct ids, in about 0.7 s.
+- Not checked: a file with a company column that matches existing companies, a file with a bad row inside a chunk of new contacts, a real customer-sized file, staff access to the import.
+- Throwaway user, organization and contacts deleted afterwards.
+
 ### Optional timing logs for database calls (2026-12-14): works, database is not the main cost
 `TIMING_LOGS=1` was set in Vercel (Production) and the merge deployed. Throwaway owner clicked through the app; `[timing]` lines read from the runtime logs and added per request (calls are partly parallel, so the sum is an upper bound on database wait and a lower bound on the page).
 
