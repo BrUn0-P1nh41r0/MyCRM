@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Dialog } from "../modal";
-import { updateProject } from "./actions";
+import { deleteProject, updateProject } from "./actions";
 import { Submit } from "@/app/(app)/submit";
 
 export type SideProject = { id: string; name: string; description: string | null; company_id: string | null; deal_id: string | null; internal: boolean; count: number };
@@ -13,9 +13,10 @@ type T = Record<string, string>;
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
-// The project list. Each row has a "..." button (shown on hover) with a small menu; for now its only option is Edit, which opens one shared pop-up filled with that project.
-export function SidebarList({ projects, companies, deals, t }: { projects: SideProject[]; companies: Opt[]; deals: Opt[]; t: T }) {
+// The project list. Each row has a "..." button (shown on hover) with a small menu: Edit opens one shared pop-up filled with that project; Delete (owner only, after a confirm) removes it.
+export function SidebarList({ projects, companies, deals, t, mayDelete }: { projects: SideProject[]; companies: Opt[]; deals: Opt[]; t: T; mayDelete: boolean }) {
   const path = usePathname();
+  const [, start] = useTransition();
   const dialog = useRef<HTMLDialogElement>(null);
   const [menu, setMenu] = useState<{ id: string; top: number; left: number } | null>(null);
   const [editing, setEditing] = useState<{ p: SideProject; n: number } | null>(null); // n makes the form start fresh on every open
@@ -46,16 +47,18 @@ export function SidebarList({ projects, companies, deals, t }: { projects: SideP
               </Link>
               <button type="button" aria-label={`${t.menu}: ${p.name}`} aria-haspopup="menu" aria-expanded={open}
                 onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(open ? null : { id: p.id, top: r.bottom + 4, left: Math.max(8, r.right - 120) }); }}
+                onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(open ? null : { id: p.id, top: r.bottom + 4, left: Math.max(8, r.right - 150) }); }}
                 className={`mx-1 grid size-6 shrink-0 place-items-center rounded text-zinc-400 hover:bg-zinc-700 hover:text-white focus-visible:opacity-100 [@media(hover:none)]:opacity-100 ${open ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>⋯</button>
             </div>
           );
         })}
       </nav>
       {menu && (
-        <div role="menu" style={{ top: menu.top, left: menu.left }} onPointerDown={(e) => e.stopPropagation()} className="fixed z-50 w-[120px] rounded-md border border-zinc-700 bg-zinc-900 p-1 shadow-lg">
+        <div role="menu" style={{ top: menu.top, left: menu.left }} onPointerDown={(e) => e.stopPropagation()} className="fixed z-50 w-[150px] rounded-md border border-zinc-700 bg-zinc-900 p-1 shadow-lg">
           <button type="button" role="menuitem" autoFocus onClick={() => { setEditing((e) => ({ p: projects.find((p) => p.id === menu.id)!, n: (e?.n ?? 0) + 1 })); setMenu(null); dialog.current?.showModal(); }}
             className="w-full rounded px-2.5 py-1.5 text-left text-sm text-zinc-200 hover:bg-zinc-800">{t.editTask}</button>
+          {mayDelete && <button type="button" role="menuitem" onClick={() => { const p = projects.find((x) => x.id === menu.id)!; setMenu(null); if (confirm(`${t.deleteProject}: ${p.name}?`)) start(() => deleteProject(p.id)); }}
+            className="w-full rounded px-2.5 py-1.5 text-left text-sm text-red-600 hover:bg-zinc-800">{t.deleteProject}</button>}
         </div>
       )}
       <Dialog dialogRef={dialog} title={t.editTask} closeLabel={t.cancel}>

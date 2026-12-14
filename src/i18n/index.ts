@@ -59,7 +59,7 @@ const en = {
   openPipelineOnce: "Open pipeline (one-off)", acceptedOf: "accepted of", answered: "answered",
   projects: "Projects", newProject: "New project", projectName: "Project name", noProjects: "No projects yet.", backToProjects: "All projects", addTask: "Add task", editTask: "Edit", menu: "Options", assignee: "Assignee", unassigned: "Unassigned", priority: "Priority",
   ps_todo: "To do", ps_in_progress: "In progress", ps_in_review: "In review", ps_done: "Done", pr_low: "Low", pr_medium: "Medium", pr_high: "High", pr_urgent: "Urgent",
-  deleteProject: "Delete project and its tasks", openCount: "open", projectError: "Could not save. Check the fields and try again.",
+  deleteProject: "Delete project", openCount: "open", projectError: "Could not save. Check the fields and try again.",
   subtasks: "Subtasks", addSubtask: "Add a subtask", comments: "Comments", addComment: "Add comment",
   apiTokens: "API access", apiTokensHint: "Lets an assistant or script use the projects API as one of your staff accounts (it can create and edit, never delete). Create a staff account for it first.", tokenName: "Token name", createToken: "Create token", tokenShownOnce: "Copy this token now. It is shown only once.", revoke: "Revoke", lastUsed: "last used", noStaffForToken: "Create a staff account above first.",
   internal: "Internal", internalProject: "Internal project (my own company, no client)",
@@ -128,7 +128,7 @@ const ptPT: Dict = {
 
   projects: "Projetos", newProject: "Novo projeto", projectName: "Nome do projeto", noProjects: "Ainda sem projetos.", backToProjects: "Todos os projetos", addTask: "Adicionar tarefa", editTask: "Editar", menu: "Opções", assignee: "Responsável", unassigned: "Sem responsável", priority: "Prioridade",
   ps_todo: "Por fazer", ps_in_progress: "Em curso", ps_in_review: "Em revisão", ps_done: "Concluído", pr_low: "Baixa", pr_medium: "Média", pr_high: "Alta", pr_urgent: "Urgente",
-  deleteProject: "Eliminar projeto e as suas tarefas", openCount: "abertas", projectError: "Não foi possível guardar. Verifique os campos e tente de novo.",
+  deleteProject: "Eliminar projeto", openCount: "abertas", projectError: "Não foi possível guardar. Verifique os campos e tente de novo.",
   subtasks: "Subtarefas", addSubtask: "Adicionar subtarefa", comments: "Comentários", addComment: "Adicionar comentário",
   apiTokens: "Acesso por API", apiTokensHint: "Permite a um assistente ou script usar a API de projetos como uma das suas contas de colaborador (pode criar e editar, nunca eliminar). Crie primeiro uma conta de colaborador para isso.", tokenName: "Nome do token", createToken: "Criar token", tokenShownOnce: "Copie este token agora. Só é mostrado uma vez.", revoke: "Revogar", lastUsed: "última utilização", noStaffForToken: "Crie primeiro uma conta de colaborador acima.",
   internal: "Interno", internalProject: "Projeto interno (a minha empresa, sem cliente)",
