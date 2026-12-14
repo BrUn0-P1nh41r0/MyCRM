@@ -4,6 +4,7 @@ import { allRows } from "@/lib/paged";
 import { createClient } from "@/lib/supabase/server";
 import { AutoRefresh } from "../auto-refresh";
 import { createProject } from "./actions";
+import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -29,7 +30,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
         <select name="company_id" aria-label={t.company} className={input}><option value="">{t.company}: {t.none}</option>{companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         <select name="deal_id" aria-label={t.deal} className={input}><option value="">{t.deal}: {t.none}</option>{deals.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}</select>
         <label className="col-span-2 flex items-center gap-2 text-sm text-zinc-400"><input type="checkbox" name="internal" className="size-4 accent-[#5560e8]" />{t.internalProject}</label>
-        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</button>
+        <Submit className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</Submit>
       </form>
       {!projects.length ? <p className="text-zinc-500">{t.noProjects}</p> : (
         <ul className="grid gap-3 sm:grid-cols-2">

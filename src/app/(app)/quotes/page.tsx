@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createQuote } from "./actions";
 import { allRows } from "@/lib/paged";
 import { CompanyContact } from "../company-contact";
+import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -24,7 +25,7 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<{
         <CompanyContact companies={companies} contacts={contacts} requiredCompany labels={{ company: t.company, contact: t.contact, none: t.none }} className={input} />
         <select name="language" aria-label={t.language} className={input}><option value="pt-PT">Português</option><option value="en">English</option></select>
         <input name="valid_until" type="date" aria-label={t.validUntil} className={input} />
-        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.createQuote}</button>
+        <Submit className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.createQuote}</Submit>
       </form>
       {!quotes?.length ? <p className="text-zinc-500">{t.noResults}</p> : (
         <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">

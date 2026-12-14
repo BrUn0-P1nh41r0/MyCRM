@@ -3,6 +3,7 @@ import { STAGES } from "@/lib/pipeline";
 import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { createAutomation, deleteAutomation } from "./actions";
+import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -24,13 +25,13 @@ export default async function Automations() {
         <select name="stage" aria-label={t.stage} className={input}>{STAGES.map((s) => <option key={s} value={s}>{tr[s]}</option>)}</select>
         <input name="title" required placeholder={t.autoWhat} className={input} />
         <input name="days" type="number" min={0} max={365} defaultValue={3} required aria-label={t.autoDays} title={t.autoDays} className={input} />
-        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</button>
+        <Submit className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</Submit>
       </form>
       <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
         {data?.map((a) => (
           <li key={a.id} className="flex items-center justify-between gap-4 py-2">
             <span>{a.trigger === "enter" ? t.trigEnter : t.trigStale}: <b>{tr[a.stage]}</b> · {a.days} {t.days} → {a.title}</span>
-            {mayDelete && <form action={deleteAutomation.bind(null, a.id)}><button className="text-red-600">{t.delete}</button></form>}
+            {mayDelete && <form action={deleteAutomation.bind(null, a.id)}><Submit className="text-red-600">{t.delete}</Submit></form>}
           </li>
         ))}
       </ul>

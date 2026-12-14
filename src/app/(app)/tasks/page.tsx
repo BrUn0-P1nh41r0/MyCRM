@@ -8,6 +8,7 @@ import { createTask } from "../actions";
 import { TaskRow, type TaskItem } from "./task-row";
 import { allRows } from "@/lib/paged";
 import { ContactDeal } from "../company-contact";
+import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 const KINDS = ["task", "call", "meeting", "email"] as const;
@@ -49,7 +50,7 @@ export default async function Tasks() {
           <input name="due_time" type="time" aria-label={t.dueTime} className={input} />
         </div>
         <ContactDeal contacts={contacts} deals={deals} labels={{ contact: t.contact, deal: t.deal, none: t.none }} className={input} />
-        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</button>
+        <Submit className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</Submit>
       </form>
       {groups.filter((g) => g.rows.length).map((g) => (
         <section key={g.key}>

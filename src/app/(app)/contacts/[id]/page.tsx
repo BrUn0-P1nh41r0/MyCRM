@@ -9,6 +9,7 @@ import { WhatsAppButton } from "./whatsapp-button";
 import { whatsappNumber, whatsappUrl } from "@/lib/whatsapp";
 import { addInteraction, addTag, deleteContact, logWhatsAppStart, removeTag, updateContact } from "../../actions";
 import { allRows } from "@/lib/paged";
+import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 const KINDS = ["note", "call", "email", "meeting", "whatsapp"] as const;
@@ -58,7 +59,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         </select>
         <input name="consent_at" type="date" defaultValue={c.consent_at?.slice(0, 10) ?? ""} aria-label={t.consentAt} className={input} />
         <input name="consent_source" defaultValue={c.consent_source ?? ""} placeholder={t.consentSource} className={`${input} col-span-2`} />
-        <button className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.save}</button>
+        <Submit className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.save}</Submit>
       </form>
 
       <section className="flex flex-col gap-2">
@@ -66,13 +67,13 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         <div className="flex flex-wrap gap-2">
           {c.contact_tags.map((ct: { tag_id: string; tags: unknown }) => (
             <form key={ct.tag_id} action={removeTag.bind(null, id, ct.tag_id)}>
-              <button className="rounded-full bg-zinc-200 px-3 py-1 text-sm dark:bg-zinc-800">{(ct.tags as unknown as { name: string }).name} ×</button>
+              <Submit className="rounded-full bg-zinc-200 px-3 py-1 text-sm dark:bg-zinc-800">{(ct.tags as unknown as { name: string }).name} ×</Submit>
             </form>
           ))}
         </div>
         <form action={addTag.bind(null, id)} className="flex gap-2">
           <input name="tag" placeholder={t.addTag} className={input} />
-          <button className="rounded border px-3 py-2">{t.addTag}</button>
+          <Submit className="rounded border px-3 py-2">{t.addTag}</Submit>
         </form>
       </section>
 
@@ -110,7 +111,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
               <input name="to" type="email" required defaultValue={c.email ?? ""} placeholder={t.to} aria-label={t.to} className={input} />
               <input name="subject" required defaultValue={chosen?.subject ? renderTemplate(chosen.subject, vars) : ""} placeholder={t.subject} aria-label={t.subject} className={input} />
               <textarea name="body" required rows={5} defaultValue={chosen ? renderTemplate(chosen.body, vars) : ""} placeholder={t.message} aria-label={t.message} className={input} />
-              <button className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.sendEmail}</button>
+              <Submit className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.sendEmail}</Submit>
             </form>
           </>
         )}
@@ -121,7 +122,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         <form action={addInteraction.bind(null, id)} className="flex flex-wrap gap-2">
           <select name="kind" className={input}>{KINDS.map((k) => <option key={k} value={k}>{tr[k] ?? t.email}</option>)}</select>
           <input name="body" required placeholder={t.addNote} className={`${input} min-w-40 flex-1`} />
-          <button className="rounded border px-3 py-2">{t.addNote}</button>
+          <Submit className="rounded border px-3 py-2">{t.addNote}</Submit>
         </form>
         <ul className="flex flex-col gap-2">
           {interactions.map((i) => (
@@ -137,7 +138,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
       <div className="flex gap-3">
         <a href={`/contacts/${id}/export`} className="rounded border px-3 py-2">{t.exportData}</a>
         {mayDelete && <form action={deleteContact.bind(null, id)}>
-          <button className="rounded border border-red-600 px-3 py-2 text-red-600">{t.deleteContact}</button>
+          <Submit className="rounded border border-red-600 px-3 py-2 text-red-600">{t.deleteContact}</Submit>
         </form>}
       </div>
     </div>

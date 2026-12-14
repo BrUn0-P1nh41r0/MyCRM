@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { PRIORITIES, PRIORITY_DOT, STATUSES, STATUS_DOT, type Priority, type Status } from "@/lib/projects";
 import { addComment, addSubtask, deleteComment, deleteProjectTask, deleteSubtask, moveProjectTask, setSubtaskDone, updateProjectTask } from "./actions";
+import { Submit } from "@/app/(app)/submit";
 
 export type Subtask = { id: string; title: string; done: boolean; created_at: string };
 export type Comment = { id: string; body: string; created_by: string | null; created_at: string };
@@ -26,7 +27,7 @@ export function TaskForm({ action, task, members, t, submit }: { action: (f: For
       <select name="assignee_id" defaultValue={task?.assignee_id ?? ""} aria-label={t.assignee} className={input}>
         <option value="">{t.unassigned}</option>{members.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
       </select>
-      <button className="col-span-full rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{submit}</button>
+      <Submit className="col-span-full rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{submit}</Submit>
     </form>
   );
 }
@@ -106,7 +107,7 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, 
           <div className="mt-4 grid gap-6 md:grid-cols-2">
             <div className="flex flex-col gap-3">
               <TaskForm action={async (f) => { setOpenId(null); await updateProjectTask(projectId, open.id, f); }} task={open} members={members} t={t} submit={t.save} />
-              {mayDelete && <form action={async () => { setOpenId(null); await deleteProjectTask(projectId, open.id); }}><button className="text-xs text-red-600 hover:underline">{t.delete}</button></form>}
+              {mayDelete && <form action={async () => { setOpenId(null); await deleteProjectTask(projectId, open.id); }}><Submit className="text-xs text-red-600 hover:underline">{t.delete}</Submit></form>}
             </div>
             <div className="flex flex-col gap-4">
               <Extras projectId={projectId} task={open} members={members} t={t} locale={locale} mayDelete={mayDelete} userId={userId} />
@@ -149,7 +150,7 @@ function Extras({ projectId, task, members, t, locale, mayDelete, userId }: { pr
         ))}
         <form action={addSubtask.bind(null, projectId, task.id)} className="flex gap-2">
           <input name="title" required placeholder={t.addSubtask} aria-label={t.addSubtask} className={`${input} min-w-0 flex-1 py-1.5`} />
-          <button className="rounded border px-3 py-1.5">+</button>
+          <Submit className="rounded border px-3 py-1.5">+</Submit>
         </form>
       </div>
       <div className="flex flex-col gap-1.5 border-t border-zinc-800 pt-3">
@@ -165,7 +166,7 @@ function Extras({ projectId, task, members, t, locale, mayDelete, userId }: { pr
         ))}
         <form action={addComment.bind(null, projectId, task.id)} className="flex flex-col gap-2">
           <textarea name="body" required rows={2} placeholder={t.addComment} aria-label={t.addComment} className={input} />
-          <button className="self-start rounded border px-3 py-1.5">{t.addComment}</button>
+          <Submit className="self-start rounded border px-3 py-1.5">{t.addComment}</Submit>
         </form>
       </div>
     </>
