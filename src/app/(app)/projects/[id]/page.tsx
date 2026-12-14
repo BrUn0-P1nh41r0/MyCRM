@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getT } from "@/i18n";
 import { allRows } from "@/lib/paged";
@@ -9,6 +8,7 @@ import { createProjectTask, deleteProject, updateProject } from "../actions";
 import { AutoRefresh } from "../../auto-refresh";
 import { ProjectBoard, TaskForm, type Member, type PTask } from "../board";
 import { Submit } from "@/app/(app)/submit";
+import { Modal } from "../../modal";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -38,13 +38,13 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   return (
     <div className="flex flex-col gap-6">
       <AutoRefresh />
-      <div><Link href="/projects" className="text-sm text-zinc-500 hover:underline">← {t.backToProjects}</Link></div>
-      <h1 className="text-2xl font-semibold">{p.name}{p.internal && <span className="ml-3 rounded-md bg-zinc-800 px-2 py-0.5 align-middle text-xs font-normal text-zinc-300">{t.internal}</span>}</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">{p.name}{p.internal && <span className="ml-3 rounded-md bg-zinc-800 px-2 py-0.5 align-middle text-xs font-normal text-zinc-300">{t.internal}</span>}</h1>
+        <Modal button={`+ ${t.addTask}`} title={t.addTask} closeLabel={t.cancel} className="shrink-0 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover">
+          <TaskForm action={createProjectTask.bind(null, id)} members={members} t={tr} submit={t.addTask} />
+        </Modal>
+      </div>
       {error && <p role="alert" className="text-red-600">{t.projectError}</p>}
-      <details className="rounded-xl border border-zinc-800 p-3">
-        <summary className="cursor-pointer font-semibold">{t.addTask}</summary>
-        <div className="mt-3"><TaskForm action={createProjectTask.bind(null, id)} members={members} t={tr} submit={t.addTask} /></div>
-      </details>
       <ProjectBoard projectId={id} tasks={tasks} members={members} t={tr} locale={locale} mayDelete={mayDelete} userId={user?.id ?? ""} />
       <details className="rounded-xl border border-zinc-800 p-3">
         <summary className="cursor-pointer font-semibold">{t.editTask}</summary>
