@@ -22,7 +22,7 @@ export default async function ProjectsLayout({ children }: { children: React.Rea
     <div className="flex flex-col gap-6 lg:flex-row">
       <aside className="lg:w-56 lg:shrink-0">
         <div className="mb-2 flex items-center justify-between px-1">
-          <h2 className="text-sm font-semibold text-zinc-300">{t.projects}</h2>
+          <h2 className="text-sm font-semibold text-zinc-400">{t.projects}</h2>
           <Modal button="+" title={t.newProject} closeLabel={t.cancel} className="grid size-7 place-items-center rounded-md text-lg text-zinc-400 hover:bg-zinc-800 hover:text-white">
             <form action={createProject} className="grid grid-cols-2 gap-3">
               <input name="name" required placeholder={t.projectName} aria-label={t.projectName} className={`${input} col-span-2`} />

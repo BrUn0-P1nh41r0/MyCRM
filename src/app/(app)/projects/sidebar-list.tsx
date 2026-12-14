@@ -23,12 +23,14 @@ export function SidebarList({ projects, companies, deals, t }: { projects: SideP
   useEffect(() => {
     if (!menu) return;
     const close = () => setMenu(null);
+    // A press on the menu itself must not close it, or the click on Edit never happens.
+    const down = (e: Event) => { if (!(e.target as Element).closest?.('[role="menu"]')) close(); };
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-    document.addEventListener("pointerdown", close);
+    document.addEventListener("pointerdown", down);
     document.addEventListener("keydown", key);
     window.addEventListener("scroll", close, true);
     window.addEventListener("resize", close);
-    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", key); window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close); };
+    return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close); };
   }, [menu]);
 
   return (

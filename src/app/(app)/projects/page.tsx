@@ -9,7 +9,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const t = await getT();
   const { error } = await searchParams;
   const supabase = await createClient();
-  const projects = await allRows((a, b) => supabase.from("projects").select("id,name,internal,companies(name)").order("created_at", { ascending: false }).order("id").range(a, b));
+  const projects = await allRows((a, b) => supabase.from("projects").select("id,name,internal,companies(name),project_tasks(count)").neq("project_tasks.status", "done").order("created_at", { ascending: false }).order("id").range(a, b));
   return (
     <div className="flex flex-col gap-6">
       <AutoRefresh />
@@ -21,7 +21,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
             <li key={p.id}>
               <Link href={`/projects/${p.id}`} className="block rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 hover:border-zinc-600">
                 <div className="font-medium">{p.name}</div>
-                <div className="text-xs text-zinc-500">{p.internal ? t.internal : (p.companies as unknown as { name: string } | null)?.name ?? "—"}</div>
+                <div className="text-xs text-zinc-500">{p.internal ? t.internal : (p.companies as unknown as { name: string } | null)?.name ?? "—"} · {(p.project_tasks as unknown as { count: number }[])[0]?.count ?? 0} {t.openCount}</div>
               </Link>
             </li>
           ))}
