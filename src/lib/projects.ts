@@ -18,3 +18,28 @@ export function taskPatch(field: string, value: string): Record<string, string |
     default: return null;
   }
 }
+
+// Edits made in the task pop-up that the page props may not show yet. `older` holds the values the props can still have meanwhile; anything else is someone else's change and wins.
+export type TaskEdits = Map<string, { value: string | null; older: Set<string | null> }>;
+type Fields = Record<string, unknown>;
+
+export function noteEdit(edits: TaskEdits, task: Fields, field: string, raw: string) {
+  const patch = taskPatch(field, raw);
+  if (!patch) return;
+  const e = edits.get(field);
+  edits.set(field, { value: patch[field], older: e ? e.older.add(e.value) : new Set([task[field] as string | null]) });
+}
+
+export function applyEdits<T extends object>(task: T, edits: TaskEdits | undefined): T {
+  const out = { ...task } as Fields;
+  edits?.forEach((e, field) => { if (e.older.has(out[field] as string | null)) out[field] = e.value; });
+  return out as T;
+}
+
+export function settleEdits(edits: TaskEdits, task: Fields) {
+  edits.forEach((e, field) => { const now = task[field] as string | null; if (now === e.value || !e.older.has(now)) edits.delete(field); });
+}
+
+export function dropEdit(edits: TaskEdits, field: string, raw: string) {
+  if (edits.get(field)?.value === taskPatch(field, raw)?.[field]) edits.delete(field);
+}
