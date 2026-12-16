@@ -87,9 +87,9 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 // Render with key={task.id}: the fields are uncontrolled, so a refresh of the page never overwrites what is being typed.
-export function TaskView({ projectId, task, members, t, mayDelete, userId, onClose, onStatus, onLostError }: {
-  projectId: string; task: PTask; members: Member[]; t: T; mayDelete: boolean; userId: string;
-  onClose: () => void; onStatus: (s: Status) => void; onLostError: () => void;
+export function TaskView({ projectId, projectName, task, members, t, mayDelete, userId, prevId, nextId, onOpen, onClose, onStatus, onLostError }: {
+  projectId: string; projectName: string; task: PTask; members: Member[]; t: T; mayDelete: boolean; userId: string;
+  prevId?: string; nextId?: string; onOpen: (id: string) => void; onClose: () => void; onStatus: (s: Status) => void; onLostError: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLTextAreaElement>(null);
@@ -115,11 +115,16 @@ export function TaskView({ projectId, task, members, t, mayDelete, userId, onClo
       className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-zinc-950 p-0 text-zinc-100 backdrop:bg-black/50 backdrop:backdrop-blur-[2px] sm:m-auto sm:h-[min(52rem,92dvh)] sm:w-[min(76rem,calc(100vw-2rem))] sm:rounded-xl sm:border sm:border-zinc-800">
       <div className="flex h-full flex-col">
         <div className="flex items-center gap-3 border-b border-zinc-800 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-          <span role="status" className="min-w-0 flex-1 text-xs text-zinc-500">
+          <span className="min-w-0 truncate text-sm text-zinc-400">{projectName} <span aria-hidden className="text-zinc-500">/</span> <span className="text-zinc-100">{task.title}</span></span>
+          <span role="status" className="min-w-0 flex-1 text-right text-xs text-zinc-500">
             {state === "saving" && t.saving}
             {state === "saved" && t.saved}
             {state === "error" && <span className="text-red-600">{t.saveFailed} <button type="button" onClick={() => void flush()} className="underline">{t.retry}</button></span>}
           </span>
+          <div className="flex shrink-0">
+            <button type="button" aria-label={t.prevTask} title={t.prevTask} disabled={!prevId} onClick={() => prevId && onOpen(prevId)} className="grid size-9 place-items-center rounded-md text-zinc-400 hover:bg-zinc-800 disabled:opacity-30">↑</button>
+            <button type="button" aria-label={t.nextTask} title={t.nextTask} disabled={!nextId} onClick={() => nextId && onOpen(nextId)} className="grid size-9 place-items-center rounded-md text-zinc-400 hover:bg-zinc-800 disabled:opacity-30">↓</button>
+          </div>
           <button type="button" aria-label={t.close} onClick={onClose} className="grid size-9 place-items-center rounded-md text-zinc-400 hover:bg-zinc-800">✕</button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:overflow-hidden lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -195,17 +200,18 @@ function Subtasks({ projectId, task, t }: { projectId: string; task: PTask; t: T
   const subs = [...(task.project_subtasks ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
   return (
     <div className="flex flex-col gap-1.5 border-t border-zinc-800 pt-4">
-      <h3 className="text-xs font-semibold text-zinc-400">{t.subtasks}</h3>
+      <h3 className="flex items-center gap-2 text-xs font-semibold text-zinc-400">{t.subtasks}{subs.length > 0 && <span className="font-normal text-zinc-500">{subs.filter((s) => s.done).length}/{subs.length}</span>}</h3>
       {subs.map((s) => (
-        <div key={s.id} className="flex items-center gap-2 text-sm">
+        <div key={s.id} className="group flex min-h-9 items-center gap-2 rounded-md px-2 text-sm hover:bg-zinc-900">
           <input type="checkbox" defaultChecked={s.done} aria-label={s.title} onChange={(e) => start(() => setSubtaskDone(projectId, s.id, e.target.checked))} className="size-4 accent-[#5560e8]" />
           <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${s.done ? "text-zinc-500 line-through" : ""}`}>{s.title}</span>
-          <button type="button" aria-label={t.delete} onClick={() => start(() => deleteSubtask(projectId, s.id))} className="px-2 py-1 text-red-600">×</button>
+          <button type="button" aria-label={t.delete} onClick={() => start(() => deleteSubtask(projectId, s.id))} className="rounded px-2 py-1 text-zinc-500 opacity-0 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">×</button>
         </div>
       ))}
-      <form action={addSubtask.bind(null, projectId, task.id)} className="flex gap-2">
-        <input name="title" required placeholder={t.addSubtask} aria-label={t.addSubtask} className={`${box} min-w-0 flex-1 py-1.5 text-sm`} />
-        <Submit className="rounded border px-3 py-1.5">+</Submit>
+      <form action={addSubtask.bind(null, projectId, task.id)} className="flex items-center gap-2 rounded-md px-2 hover:bg-zinc-900 focus-within:bg-zinc-900">
+        <span aria-hidden className="w-4 text-center text-zinc-500">+</span>
+        <input name="title" required placeholder={t.addSubtask} aria-label={t.addSubtask} className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent py-1.5 text-sm" />
+        <Submit className="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-white">{t.add}</Submit>
       </form>
     </div>
   );

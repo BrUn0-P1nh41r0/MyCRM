@@ -66,6 +66,7 @@ const en = {
   statusLabel: "Status", dates: "Due date", empty: "Empty", clearDate: "Clear date", close: "Close", addDescription: "Add a description", saving: "Saving…", saveFailed: "Could not save.", retry: "Try again",
   moveUp: "Move up", moveDown: "Move down",
   clients: "Clients", allClients: "All clients", noClient: "No client",
+  prevTask: "Previous task", nextTask: "Next task", add: "Add", filters: "Filters", any: "any", next7days: "Next 7 days", noDate: "No date", clearFilters: "Clear filters",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -137,6 +138,7 @@ const ptPT: Dict = {
   statusLabel: "Estado", dates: "Prazo", empty: "Vazio", clearDate: "Limpar data", close: "Fechar", addDescription: "Adicionar uma descrição", saving: "A guardar…", saveFailed: "Não foi possível guardar.", retry: "Tentar de novo",
   moveUp: "Subir", moveDown: "Descer",
   clients: "Clientes", allClients: "Todos os clientes", noClient: "Sem cliente",
+  prevTask: "Tarefa anterior", nextTask: "Tarefa seguinte", add: "Adicionar", filters: "Filtros", any: "todos", next7days: "Próximos 7 dias", noDate: "Sem data", clearFilters: "Limpar filtros",
 };
 
 const dictionaries: Record<"pt-PT" | "en", Dict> = { "pt-PT": ptPT, en };

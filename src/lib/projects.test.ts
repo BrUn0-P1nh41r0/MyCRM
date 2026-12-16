@@ -48,3 +48,22 @@ test("someone else's change wins, and a failed edit is forgotten", () => {
   dropEdit(edits, "description", "newer");
   assert.equal(edits.size, 0);
 });
+
+test("board filters combine assignee, priority and due date", async () => {
+  const { matchesFilters, NO_FILTERS } = await import("./projects.ts");
+  const k = { assignee_id: "u1", priority: "high", due_date: "2030-01-10", status: "todo" };
+  const m = (f: object, task: object = {}, today = "2030-01-10") => matchesFilters({ ...k, ...task }, { ...NO_FILTERS, ...f }, today);
+  assert.ok(m({}));
+  assert.ok(m({ assignee: "u1", priority: "high" }));
+  assert.ok(!m({ assignee: "u2" }));
+  assert.ok(m({ assignee: "none" }, { assignee_id: null }));
+  assert.ok(!m({ priority: "low" }));
+  assert.ok(!m({ due: "overdue" }));
+  assert.ok(m({ due: "overdue" }, {}, "2030-01-11"));
+  assert.ok(!m({ due: "overdue" }, { status: "done" }, "2030-01-11"));
+  assert.ok(m({ due: "week" }, {}, "2030-01-04"));
+  assert.ok(!m({ due: "week" }, {}, "2030-01-03"));
+  assert.ok(!m({ due: "week" }, {}, "2030-01-11"));
+  assert.ok(m({ due: "none" }, { due_date: null }));
+  assert.ok(!m({ due: "none" }));
+});

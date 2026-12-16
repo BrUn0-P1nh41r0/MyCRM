@@ -2,7 +2,7 @@
 
 import { fmtDate } from "@/lib/dates";
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { PRIORITIES, PRIORITY_DOT, STATUSES, STATUS_DOT, type Priority, type Status } from "@/lib/projects";
+import { NO_FILTERS, PRIORITIES, PRIORITY_DOT, STATUSES, STATUS_DOT, matchesFilters, type Priority, type Status } from "@/lib/projects";
 import { moveProjectTask } from "./actions";
 import { TaskView, settleTaskEdits } from "./task-view";
 import { Submit } from "@/app/(app)/submit";
@@ -34,16 +34,24 @@ export function TaskForm({ action, task, members, t, submit }: { action: (f: For
   );
 }
 
-export function ProjectBoard({ projectId, tasks, members, t, mayDelete, userId }: { projectId: string; tasks: PTask[]; members: Member[]; t: T; mayDelete: boolean; userId: string }) {
+const filter = "rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200";
+
+export function ProjectBoard({ projectId, projectName, tasks, members, t, mayDelete, userId }: { projectId: string; projectName: string; tasks: PTask[]; members: Member[]; t: T; mayDelete: boolean; userId: string }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
+  const [filters, setFilters] = useState(NO_FILTERS);
   const lostError = useCallback(() => setError(true), []);
   useEffect(() => settleTaskEdits(tasks), [tasks]);
   const open = tasks.find((k) => k.id === openId);
   const who = (id: string | null) => members.find((m) => m.id === id)?.label;
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
+
+  const shown = tasks.filter((k) => matchesFilters(k, filters, today));
+  // The pop-up's arrows walk the board as it is shown: column by column, top to bottom.
+  const order = STATUSES.flatMap((s) => shown.filter((k) => k.status === s).map((k) => k.id));
+  const at = openId ? order.indexOf(openId) : -1;
 
   const subs = (k: PTask) => k.project_subtasks ?? [];
   const coms = (k: PTask) => k.project_comments ?? [];
@@ -55,9 +63,27 @@ export function ProjectBoard({ projectId, tasks, members, t, mayDelete, userId }
   return (
     <>
       {error && <p role="alert" className="mb-2 text-red-600">{t.projectError}</p>}
+      <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={t.filters}>
+        <select aria-label={t.assignee} value={filters.assignee} onChange={(e) => setFilters({ ...filters, assignee: e.target.value })} className={`${filter} max-w-48`}>
+          <option value="">{t.assignee}: {t.any}</option>
+          <option value="none">{t.unassigned}</option>
+          {members.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+        </select>
+        <select aria-label={t.priority} value={filters.priority} onChange={(e) => setFilters({ ...filters, priority: e.target.value })} className={filter}>
+          <option value="">{t.priority}: {t.any}</option>
+          {PRIORITIES.map((p) => <option key={p} value={p}>{t[`pr_${p}`]}</option>)}
+        </select>
+        <select aria-label={t.dates} value={filters.due} onChange={(e) => setFilters({ ...filters, due: e.target.value })} className={filter}>
+          <option value="">{t.dates}: {t.any}</option>
+          <option value="overdue">{t.overdue}</option>
+          <option value="week">{t.next7days}</option>
+          <option value="none">{t.noDate}</option>
+        </select>
+        {(filters.assignee || filters.priority || filters.due) && <button type="button" onClick={() => setFilters(NO_FILTERS)} className="px-2 py-1 text-xs text-accent hover:underline">{t.clearFilters}</button>}
+      </div>
       <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 ${pending ? "opacity-60" : ""}`}>
         {STATUSES.map((status) => {
-          const list = tasks.filter((k) => k.status === status);
+          const list = shown.filter((k) => k.status === status);
           return (
             <section key={status} aria-label={t[`ps_${status}`]} onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { const id = e.dataTransfer.getData("text/plain"); setOverId(null); if (id) move(id, status); }}
@@ -102,7 +128,7 @@ export function ProjectBoard({ projectId, tasks, members, t, mayDelete, userId }
         })}
       </div>
       {open && (
-        <TaskView key={open.id} projectId={projectId} task={open} members={members} t={t} mayDelete={mayDelete} userId={userId}
+        <TaskView key={open.id} projectId={projectId} projectName={projectName} prevId={at > 0 ? order[at - 1] : undefined} nextId={at >= 0 ? order[at + 1] : undefined} onOpen={setOpenId} task={open} members={members} t={t} mayDelete={mayDelete} userId={userId}
           onClose={() => setOpenId(null)} onStatus={(s) => move(open.id, s)} onLostError={lostError} />
       )}
     </>

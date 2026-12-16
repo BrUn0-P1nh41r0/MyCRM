@@ -41,7 +41,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         </Modal>
       </div>
       {error && <p role="alert" className="text-red-600">{t.projectError}</p>}
-      <ProjectBoard projectId={id} tasks={tasks} members={members} t={tr} mayDelete={mayDelete} userId={user?.id ?? ""} />
+      <ProjectBoard projectId={id} projectName={p.name} tasks={tasks} members={members} t={tr} mayDelete={mayDelete} userId={user?.id ?? ""} />
     </div>
   );
 }

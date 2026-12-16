@@ -43,3 +43,19 @@ export function settleEdits(edits: TaskEdits, task: Fields) {
 export function dropEdit(edits: TaskEdits, field: string, raw: string) {
   if (edits.get(field)?.value === taskPatch(field, raw)?.[field]) edits.delete(field);
 }
+
+// Board filters. `due` is one of: overdue, week (today and the next 6 days), none; `assignee` is a member id or "none". Empty means "any".
+export type TaskFilters = { assignee: string; priority: string; due: string };
+export const NO_FILTERS: TaskFilters = { assignee: "", priority: "", due: "" };
+
+export function matchesFilters(k: { assignee_id: string | null; priority: string; due_date: string | null; status: string }, f: TaskFilters, today: string) {
+  if (f.assignee && (k.assignee_id ?? "none") !== f.assignee) return false;
+  if (f.priority && k.priority !== f.priority) return false;
+  if (f.due === "none") return !k.due_date;
+  if (f.due === "overdue") return !!k.due_date && k.due_date < today && k.status !== "done";
+  if (f.due === "week") {
+    const end = new Date(Date.parse(today) + 6 * 864e5).toISOString().slice(0, 10);
+    return !!k.due_date && k.due_date >= today && k.due_date <= end;
+  }
+  return true;
+}
