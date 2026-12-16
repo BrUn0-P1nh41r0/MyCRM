@@ -1,9 +1,10 @@
 "use client";
 
-import { fmtDate, fmtDateTime } from "@/lib/dates";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { fmtDate } from "@/lib/dates";
+import { useCallback, useState, useTransition } from "react";
 import { PRIORITIES, PRIORITY_DOT, STATUSES, STATUS_DOT, type Priority, type Status } from "@/lib/projects";
-import { addComment, addSubtask, deleteComment, deleteProjectTask, deleteSubtask, moveProjectTask, setSubtaskDone, updateProjectTask } from "./actions";
+import { moveProjectTask } from "./actions";
+import { TaskView } from "./task-view";
 import { Submit } from "@/app/(app)/submit";
 
 export type Subtask = { id: string; title: string; done: boolean; created_at: string };
@@ -38,6 +39,7 @@ export function ProjectBoard({ projectId, tasks, members, t, mayDelete, userId }
   const [error, setError] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
+  const lostError = useCallback(() => setError(true), []);
   const open = tasks.find((k) => k.id === openId);
   const who = (id: string | null) => members.find((m) => m.id === id)?.label;
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
@@ -99,75 +101,9 @@ export function ProjectBoard({ projectId, tasks, members, t, mayDelete, userId }
         })}
       </div>
       {open && (
-        <Dialog onClose={() => setOpenId(null)}>
-          <div className="flex items-start gap-3">
-            <h2 className="min-w-0 flex-1 text-lg font-semibold">{open.title}</h2>
-            <button type="button" aria-label={t.cancel} onClick={() => setOpenId(null)} className="rounded-md px-2 py-1 text-zinc-400 hover:bg-zinc-800">✕</button>
-          </div>
-          <div className="mt-4 grid gap-6 md:grid-cols-2">
-            <div className="flex flex-col gap-3">
-              <TaskForm action={async (f) => { setOpenId(null); await updateProjectTask(projectId, open.id, f); }} task={open} members={members} t={t} submit={t.save} />
-              {mayDelete && <form action={async () => { setOpenId(null); await deleteProjectTask(projectId, open.id); }}><Submit className="text-xs text-red-600 hover:underline">{t.delete}</Submit></form>}
-            </div>
-            <div className="flex flex-col gap-4">
-              <Extras projectId={projectId} task={open} members={members} t={t} mayDelete={mayDelete} userId={userId} />
-            </div>
-          </div>
-        </Dialog>
+        <TaskView key={open.id} projectId={projectId} task={open} members={members} t={t} mayDelete={mayDelete} userId={userId}
+          onClose={() => setOpenId(null)} onStatus={(s) => move(open.id, s)} onLostError={lostError} />
       )}
-    </>
-  );
-}
-
-// A native modal: closes with Esc or a click on the dimmed area; full screen on phones.
-function Dialog({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { ref.current?.showModal(); }, []);
-  return (
-    <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}
-      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto bg-zinc-950 p-4 text-zinc-100 backdrop:bg-black/50 backdrop:backdrop-blur-[2px] sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:w-full sm:max-w-4xl sm:rounded-xl sm:border sm:border-zinc-800 sm:p-6">
-      {children}
-    </dialog>
-  );
-}
-
-// Checklist and comments of one task, shown inside its open card.
-function Extras({ projectId, task, members, t, mayDelete, userId }: { projectId: string; task: PTask; members: Member[]; t: T; mayDelete: boolean; userId: string }) {
-  const [, start] = useTransition();
-  const subs = [...(task.project_subtasks ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
-  const coms = [...(task.project_comments ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
-  return (
-    <>
-      <div className="flex flex-col gap-1.5">
-        <h3 className="text-xs font-semibold text-zinc-400">{t.subtasks}</h3>
-        {subs.map((s) => (
-          <div key={s.id} className="flex items-center gap-2">
-            <input type="checkbox" defaultChecked={s.done} aria-label={s.title} onChange={(e) => start(() => setSubtaskDone(projectId, s.id, e.target.checked))} className="size-4 accent-[#5560e8]" />
-            <span className={`min-w-0 flex-1 break-words ${s.done ? "text-zinc-500 line-through" : ""}`}>{s.title}</span>
-            <button type="button" aria-label={t.delete} onClick={() => start(() => deleteSubtask(projectId, s.id))} className="px-1 text-red-600">×</button>
-          </div>
-        ))}
-        <form action={addSubtask.bind(null, projectId, task.id)} className="flex gap-2">
-          <input name="title" required placeholder={t.addSubtask} aria-label={t.addSubtask} className={`${input} min-w-0 flex-1 py-1.5`} />
-          <Submit className="rounded border px-3 py-1.5">+</Submit>
-        </form>
-      </div>
-      <div className="flex flex-col gap-1.5 border-t border-zinc-800 pt-3">
-        <h3 className="text-xs font-semibold text-zinc-400">{t.comments}</h3>
-        {coms.map((c) => (
-          <div key={c.id} className="rounded-lg bg-zinc-900 px-2.5 py-2">
-            <div className="flex items-center gap-2 text-xs text-zinc-500">
-              <span className="truncate">{members.find((m) => m.id === c.created_by)?.label ?? "—"} · {fmtDateTime(c.created_at)}</span>
-              {(mayDelete || c.created_by === userId) && <button type="button" aria-label={t.delete} onClick={() => start(() => deleteComment(projectId, c.id))} className="ml-auto px-1 text-red-600">×</button>}
-            </div>
-            <p className="whitespace-pre-wrap break-words">{c.body}</p>
-          </div>
-        ))}
-        <form action={addComment.bind(null, projectId, task.id)} className="flex flex-col gap-2">
-          <textarea name="body" required rows={2} placeholder={t.addComment} aria-label={t.addComment} className={input} />
-          <Submit className="self-start rounded border px-3 py-1.5">{t.addComment}</Submit>
-        </form>
-      </div>
     </>
   );
 }

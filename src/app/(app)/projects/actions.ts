@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { PRIORITIES, STATUSES } from "@/lib/projects";
+import { PRIORITIES, STATUSES, taskPatch } from "@/lib/projects";
 import { createClient } from "@/lib/supabase/server";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
@@ -43,10 +43,13 @@ export async function createProjectTask(projectId: string, f: FormData) {
   redirect(error ? `/projects/${projectId}?error=1` : `/projects/${projectId}`);
 }
 
-export async function updateProjectTask(projectId: string, id: string, f: FormData) {
-  const row = taskFields(f);
-  const { error } = row.title ? await (await createClient()).from("project_tasks").update(row).eq("id", id) : { error: true };
-  redirect(error ? `/projects/${projectId}?error=1` : `/projects/${projectId}`);
+// Saves one field from the open task (no redirect, the pop-up stays open). Row-level security refuses with zero rows, not an error, so "no row" is a failure too.
+export async function updateTaskField(projectId: string, id: string, field: string, value: string) {
+  const patch = taskPatch(field, value);
+  if (!patch) return { error: true };
+  const { data, error } = await (await createClient()).from("project_tasks").update(patch).eq("id", id).select("id").maybeSingle();
+  revalidatePath(`/projects/${projectId}`);
+  return { error: !!error || !data };
 }
 
 // Puts the task in a column just before `beforeId` (or at the end). Its position is the average of its new neighbours, read fresh from the database.
