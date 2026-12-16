@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { fmtDate, fmtDateTime } from "@/lib/dates";
-import { PRIORITIES, STATUSES, type Priority, type Status } from "@/lib/projects";
+import { PRIORITIES, STATUSES, applyEdits, dropEdit, noteEdit, settleEdits, type Priority, type Status, type TaskEdits } from "@/lib/projects";
 import { addComment, addSubtask, deleteComment, deleteProjectTask, deleteSubtask, setSubtaskDone, updateTaskField } from "./actions";
 import type { Member, PTask } from "./board";
 import { Submit } from "@/app/(app)/submit";
@@ -17,8 +17,19 @@ const FLAG: Record<Priority, string> = { low: "text-zinc-500", medium: "text-sky
 const field = "w-full rounded-md border border-transparent bg-transparent hover:border-zinc-700";
 const box = "rounded border border-zinc-700 bg-zinc-900 px-3 py-2";
 
+// Outside the pop-up on purpose: reopening a task before its save has come back must show what was typed, not the old props.
+const unsettled = new Map<string, TaskEdits>();
+
+export function settleTaskEdits(tasks: PTask[]) {
+  for (const task of tasks) {
+    const edits = unsettled.get(task.id);
+    if (edits) settleEdits(edits, task);
+  }
+}
+
 // Saves edited fields one request at a time, always with the latest value. A failed value is kept and sent again on the next try.
-function useSaver(projectId: string, taskId: string, onLostError: () => void) {
+function useSaver(projectId: string, task: PTask, onLostError: () => void) {
+  const taskId = task.id;
   const [state, setState] = useState<SaveState>("idle");
   const pending = useRef(new Map<string, string>());
   const running = useRef(false);
@@ -39,7 +50,10 @@ function useSaver(projectId: string, taskId: string, onLostError: () => void) {
     failed.forEach((value, name) => pending.current.set(name, value));
     running.current = false;
     setState(failed.size ? "error" : "saved");
-    if (failed.size && !mounted.current) onLostError();
+    if (failed.size && !mounted.current) {
+      failed.forEach((value, name) => { const edits = unsettled.get(taskId); if (edits) dropEdit(edits, name, value); });
+      onLostError();
+    }
   }, [projectId, taskId, onLostError]);
 
   // Closing the pop-up (Esc, X, click outside) removes it without a blur, so whatever is still unsent goes now.
@@ -48,7 +62,12 @@ function useSaver(projectId: string, taskId: string, onLostError: () => void) {
     return () => { mounted.current = false; void flush(); };
   }, [flush]);
 
-  const set = useCallback((name: string, value: string) => { pending.current.set(name, value); }, []);
+  const set = (name: string, value: string) => {
+    let edits = unsettled.get(taskId);
+    if (!edits) unsettled.set(taskId, (edits = new Map()));
+    noteEdit(edits, task, name, value);
+    pending.current.set(name, value);
+  };
   return { state, set, flush };
 }
 
@@ -75,11 +94,12 @@ export function TaskView({ projectId, task, members, t, mayDelete, userId, onClo
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLTextAreaElement>(null);
   const description = useRef<HTMLTextAreaElement>(null);
-  const lastTitle = useRef(task.title);
+  const [initial] = useState(() => applyEdits(task, unsettled.get(task.id)));
+  const lastTitle = useRef(initial.title);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const [due, setDue] = useState(task.due_date ?? "");
-  const [priority, setPriority] = useState(task.priority);
-  const { state, set, flush } = useSaver(projectId, task.id, onLostError);
+  const [due, setDue] = useState(initial.due_date ?? "");
+  const [priority, setPriority] = useState(initial.priority);
+  const { state, set, flush } = useSaver(projectId, task, onLostError);
 
   useLayoutEffect(() => {
     dialog.current?.showModal();
@@ -104,7 +124,7 @@ export function TaskView({ projectId, task, members, t, mayDelete, userId, onClo
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:overflow-hidden lg:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-6 md:overflow-y-auto">
-            <textarea ref={title} rows={1} maxLength={300} defaultValue={task.title} aria-label={t.taskTitle}
+            <textarea ref={title} rows={1} maxLength={300} defaultValue={initial.title} aria-label={t.taskTitle}
               onInput={(e) => { autoGrow(e.currentTarget); const v = e.currentTarget.value.trim(); if (v) set("title", v); }}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
               onBlur={(e) => {
@@ -122,7 +142,7 @@ export function TaskView({ projectId, task, members, t, mayDelete, userId, onClo
                 </select>
               </Row>
               <Row label={t.assignee}>
-                <select defaultValue={task.assignee_id ?? ""} onChange={(e) => saveNow("assignee_id", e.target.value)} className={`${field} cursor-pointer appearance-none truncate px-2 py-1.5`}>
+                <select defaultValue={initial.assignee_id ?? ""} onChange={(e) => saveNow("assignee_id", e.target.value)} className={`${field} cursor-pointer appearance-none truncate px-2 py-1.5`}>
                   <option value="" className="bg-zinc-900">{t.unassigned}</option>
                   {members.map((m) => <option key={m.id} value={m.id} className="bg-zinc-900">{m.label}</option>)}
                 </select>
@@ -151,7 +171,7 @@ export function TaskView({ projectId, task, members, t, mayDelete, userId, onClo
                 </span>
               </Row>
             </div>
-            <textarea ref={description} rows={4} maxLength={20000} defaultValue={task.description ?? ""} placeholder={t.addDescription} aria-label={t.description}
+            <textarea ref={description} rows={4} maxLength={20000} defaultValue={initial.description ?? ""} placeholder={t.addDescription} aria-label={t.description}
               onInput={(e) => {
                 autoGrow(e.currentTarget);
                 set("description", e.currentTarget.value);

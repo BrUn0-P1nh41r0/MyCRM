@@ -1,10 +1,10 @@
 "use client";
 
 import { fmtDate } from "@/lib/dates";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { PRIORITIES, PRIORITY_DOT, STATUSES, STATUS_DOT, type Priority, type Status } from "@/lib/projects";
 import { moveProjectTask } from "./actions";
-import { TaskView } from "./task-view";
+import { TaskView, settleTaskEdits } from "./task-view";
 import { Submit } from "@/app/(app)/submit";
 
 export type Subtask = { id: string; title: string; done: boolean; created_at: string };
@@ -40,6 +40,7 @@ export function ProjectBoard({ projectId, tasks, members, t, mayDelete, userId }
   const [openId, setOpenId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const lostError = useCallback(() => setError(true), []);
+  useEffect(() => settleTaskEdits(tasks), [tasks]);
   const open = tasks.find((k) => k.id === openId);
   const who = (id: string | null) => members.find((m) => m.id === id)?.label;
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
