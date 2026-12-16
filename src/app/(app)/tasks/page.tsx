@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getT } from "@/i18n";
 import { todayLisbon } from "@/lib/calendar";
 import { runStale } from "@/lib/automations-run";
@@ -48,7 +49,10 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
       <ClientSidebar path="/tasks" current={client} labels={t} items={all.map((k) => ({ client: k.client, open: !k.done }))} />
       <div className="flex min-w-0 flex-1 flex-col gap-6">
       <AutoRefresh />
-      <h1 className="text-2xl font-semibold">{t.tasks}</h1>
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="text-2xl font-semibold">{t.tasks}</h1>
+        <Link href="/my-tasks" className="text-sm text-zinc-400 hover:text-white">{t.myTasks} →</Link>
+      </div>
       <form action={createTask} className="grid grid-cols-2 gap-2">
         <h2 className="col-span-2 font-semibold">{t.newTask}</h2>
         <input name="title" required placeholder={t.taskTitle} className={`${input} col-span-2`} />

@@ -20,7 +20,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <NavLink href="/reports">{t.reports}</NavLink>
         <NavLink href="/automations">{t.automations}</NavLink>
         <NavLink href="/tasks">{t.tasks}</NavLink>
-        <NavLink href="/my-tasks">{t.myTasks}</NavLink>
         <NavLink href="/calendar">{t.calendar}</NavLink>
         <NavLink href="/companies">{t.companies}</NavLink>
         <NavLink href="/settings" className="lg:ml-auto">{t.settings}</NavLink>
