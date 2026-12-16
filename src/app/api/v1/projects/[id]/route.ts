@@ -1,4 +1,4 @@
-import { authed, isUuid, json, notFound } from "@/lib/api";
+import { authed, bad, isUuid, json, notFound, projectFields, readBody } from "@/lib/api";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const c = await authed(req);
@@ -11,4 +11,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!data) return notFound();
   const { project_tasks, ...project } = data;
   return json({ project, tasks: project_tasks });
+}
+
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const c = await authed(req);
+  if (!c) return json({ error: "unauthorized" }, 401);
+  const { id } = await params;
+  if (!isUuid(id)) return notFound();
+  const b = await readBody(req);
+  const f = b && projectFields(b);
+  if (!f || !Object.keys(f).length) return bad();
+  if (f.internal) f.company_id = null; // same rule as the app: an internal project has no client company
+  const { data, error } = await c.admin.from("projects").update(f).eq("id", id).eq("organization_id", c.org).select("*").maybeSingle();
+  if (error) return bad();
+  return data ? json({ project: data }) : notFound();
 }

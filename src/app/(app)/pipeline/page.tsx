@@ -11,7 +11,8 @@ import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
-export default async function Pipeline() {
+export default async function Pipeline({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
   const [{ data }, contacts, companies, { data: profile }] = await Promise.all([
     supabase.from("deals").select("id,title,stage,value_once,value_monthly,contacts(full_name),companies(name)").order("created_at", { ascending: false }),
@@ -37,6 +38,7 @@ export default async function Pipeline() {
         <Tile label={t.wonRecurring} value={`${eur(s.wonMonthly)}${t.perMonth}`} />
       </div>
       <Board deals={deals} t={t} locale={locale} initialHidden={(profile?.pipeline_hidden ?? []) as Stage[]} />
+      {error === "mismatch" && <p role="alert" className="text-sm text-red-600">{t.pairMismatch}</p>}
       <form action={createDeal} className="grid grid-cols-2 gap-2">
         <h2 className="col-span-2 font-semibold">{t.newDeal}</h2>
         <input name="title" required placeholder={t.dealTitle} className={`${input} col-span-2`} />

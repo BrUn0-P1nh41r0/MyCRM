@@ -91,6 +91,7 @@ The owner creates a token in **Settings → API access**, for one of the staff a
 | `GET /api/v1/projects` | Projects with task counts |
 | `POST /api/v1/projects` | `{name, description?, company_id?, deal_id?, internal?}` (`internal: true` cannot be combined with a company) |
 | `GET /api/v1/projects/:id` | Project with its tasks, subtasks and comments |
+| `PATCH /api/v1/projects/:id` | Any of the project fields; `internal: true` also clears the company |
 | `POST /api/v1/projects/:id/tasks` | `{title, description?, status?, priority?, due_date? (YYYY-MM-DD), assignee_id?}` |
 | `PATCH /api/v1/tasks/:id` | Any of those fields (status: `todo`, `in_progress`, `in_review`, `done`; priority: `low`, `medium`, `high`, `urgent`) |
 | `POST /api/v1/tasks/:id/subtasks` | `{title}` |

@@ -9,6 +9,7 @@ import { STAGES, type Stage } from "@/lib/pipeline";
 import { runEnter } from "@/lib/automations-run";
 import { createClient } from "@/lib/supabase/server";
 import { allRows } from "@/lib/paged";
+import { pairRefused } from "@/lib/company-contact";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
 
@@ -22,7 +23,7 @@ export async function createCompany(_: unknown, f: FormData) {
     .from("companies")
     .insert({ name: text(f, "name"), nif, country, email: text(f, "email"), phone: text(f, "phone"), website: text(f, "website"), address: text(f, "address") })
     .select("id").single();
-  if (error) return { error: "invalidNif" as const, values }; // unique NIF or bad data
+  if (error) return { error: error.code === "23505" ? "duplicateNif" as const : "invalidNif" as const, values }; // 23505: the NIF is the only unique column a user types
   redirect(`/companies/${data.id}`);
 }
 
@@ -143,7 +144,9 @@ const dealFields = (f: FormData) => ({
 
 export async function createDeal(f: FormData) {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("deals").insert(dealFields(f)).select("id").single();
+  const row = dealFields(f);
+  if (await pairRefused(supabase, row)) redirect("/pipeline?error=mismatch");
+  const { data, error } = await supabase.from("deals").insert(row).select("id").single();
   if (error) redirect("/pipeline?error=1");
   await runEnter(supabase, data.id).catch(() => {}); // a new deal "enters" its first stage
   redirect(`/deals/${data.id}`);
@@ -167,7 +170,10 @@ export async function moveDeal(id: string, stage: Stage, reason: string | null) 
 
 export async function updateDeal(id: string, f: FormData) {
   const supabase = await createClient();
-  await supabase.from("deals").update(dealFields(f)).eq("id", id);
+  const row = dealFields(f);
+  const { data: stored } = await supabase.from("deals").select("company_id,contact_id").eq("id", id).maybeSingle();
+  if (await pairRefused(supabase, row, stored)) redirect(`/deals/${id}?error=mismatch`);
+  await supabase.from("deals").update(row).eq("id", id);
   const stage = String(f.get("stage")) as Stage;
   const { data } = await supabase.from("deals").select("stage").eq("id", id).single();
   const reason = text(f, "lost_reason");

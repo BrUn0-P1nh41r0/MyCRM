@@ -28,7 +28,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{d.title}</h1>
-      {error && <p className="text-sm text-red-600">{error === "company" ? t.quoteNeedsCompany : t.lostReasonRequired}</p>}
+      {error && <p className="text-sm text-red-600">{error === "company" ? t.quoteNeedsCompany : error === "mismatch" ? t.pairMismatch : t.lostReasonRequired}</p>}
       <form action={updateDeal.bind(null, id)} className="grid grid-cols-2 gap-2">
         <input name="title" required defaultValue={d.title} aria-label={t.dealTitle} className={`${input} col-span-2`} />
         <input name="value_once" inputMode="decimal" defaultValue={d.value_once} aria-label={t.valueOnce} className={input} />
