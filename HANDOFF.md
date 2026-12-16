@@ -88,7 +88,7 @@ The internal project **MyCRM** on the live board holds the backlog (see section 
 
 ## 6. Open items and ideas
 
-On the MyCRM project board (to do): rotate `TOKEN_ENCRYPTION_KEY` (Fix 6, **Bruno is doing this himself**: needs the new key in Vercel and the Gmail mailbox reconnected), English strings still need reading on screen in a browser. Decided by Bruno on 2026-12-16, do not reopen unless asked: gaps in quote numbering after deleting a draft stay, and the API gets no rate limit.
+On the MyCRM project board (to do): rotate `TOKEN_ENCRYPTION_KEY` (Fix 6, **Bruno is doing this himself**: needs the new key in Vercel and the Gmail mailbox reconnected), the English text was read on screen on 2026-12-16 (no Portuguese left, no broken layout), three wording nits remain: "1 Contacts" on the Companies list, "Lead · 1 days" on Automations, and dates shown as `2026-12-09` in lists but `12/16/2026, 4:13:48 PM` in the contact timeline and the API token "last used" (the English card stays in review until fixed). Decided by Bruno on 2026-12-16, do not reopen unless asked: gaps in quote numbering after deleting a draft stay, and the API gets no rate limit.
 
 Speed (fixed): measured on 2026-12-14 (see section 10). The database is not the main cost: calls take 17-122 ms (mostly 20-50), a page makes 3-8 of them (100-330 ms) against 350-750 ms of wall time, measured from the cloud sandbox. Slowest flow: create a quote, about 744 ms click to quote page. Cheap trims, each only 20-35 ms: Home and Tasks query `deals` twice; Tasks loads every contact and deal on each render; the 5 s auto-refresh costs 4-6 calls per refresh. The rest of the wait is network, rendering and the login proxy, which have not been measured. **Resolved:** after the Dublin region, the round-trip trims and the pending buttons, Bruno reported on 2026-12-14 that everything feels normal again, including creating a quote. The investigation is closed; the trims above are optional and not worth doing unless it gets slow again. `TIMING_LOGS` is set to `0` in Vercel (off); set it to `1` and redeploy to measure again.
 
@@ -116,6 +116,14 @@ Rules for testing on live: read-only by default (GET pages, `GET /api/v1/*`). An
 ## 10. Live test results (merged PRs)
 
 Newest first. One block per PR, with the date, what was checked, what was not, and anything odd. Open PRs get a PR comment instead.
+
+### To-do fixes: duplicate NIF, company/contact check, API project edit, Team tests (2026-12-16): all passed
+Throwaway owner and staff on the live site, after the merge deployed. The same checks, plus the English read-through, were first commented on the PR while it was open (`npm test`: 39 pass).
+- Duplicate NIF: a fresh NIF saves; the same NIF again says "A company with this NIF already exists." (pt: "Já existe uma empresa com este NIF."), keeps the typed values; a malformed NIF still says "Invalid NIF."; two companies with 999999990 still work.
+- Mismatched company/contact (company changed behind the form): new deal, edit deal, new quote and edit quote are each refused with the message and nothing is saved. An old mismatched deal still saves a title change. A contact with no company goes with any company.
+- API: `PATCH /api/v1/projects/:id` name+description 200, `internal: true` clears `company_id`, empty body 400, another organization's project 404, no token 401. Token expiry: Settings shows "expires: <date one year out>"; a token aged 366 days gets 401, a fresh one works. The cloud session's real token was created 2026-12-11, so it works until 2027-12-11.
+- English read-through of 15 pages: three wording nits (see section 6). Not checked on live: a staff user hitting the refusals; a quote created from a deal with an already mismatched pair; Portuguese pages beyond the NIF message.
+- Careful when testing the API from the cloud session: the proxy adds the real token on that host, so check that a throwaway token really returns the throwaway project before sending any PATCH.
 
 ### Projects: Delete in the menu, no overview page (2026-12-14): all passed
 Throwaway owner and staff on the live site, after the merge deployed. The same checks were first commented on the PR while it was open.
