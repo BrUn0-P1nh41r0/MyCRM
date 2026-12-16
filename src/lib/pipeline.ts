@@ -9,6 +9,7 @@ const WIN_CHANCE: Record<Stage, number> = {
 };
 
 const OPEN: Stage[] = ["lead", "contacted", "discovery_call", "proposal_sent", "negotiation"];
+export const isOpen = (stage: Stage) => OPEN.includes(stage);
 // Tailwind needs the full class names written out here.
 export const STAGE_DOT: Record<Stage, string> = {
   lead: "bg-zinc-400", contacted: "bg-sky-400", discovery_call: "bg-violet-400", proposal_sent: "bg-amber-400", negotiation: "bg-orange-400",
