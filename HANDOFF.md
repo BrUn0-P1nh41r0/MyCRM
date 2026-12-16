@@ -90,6 +90,8 @@ The internal project **MyCRM** on the live board holds the backlog (see section 
 
 ## 6. Open items and ideas
 
+**Open bug, fix this before card 4 (card on the board, high): the task pop-up loses text if you reopen the same task within about 1 s of closing it.** The pop-up reads the task from the page props when it opens, and those only refresh after the save and `revalidatePath` return, so it shows the old text and typing on top of it overwrites the last edit (reproduced on live: type "BASE plus FIRST", close with X, reopen 0.3 s later, it shows "BASE", typing " plus SECOND" saves "BASE plus SECOND"). Idea: keep the last saved values of the open task outside the pop-up and prefer them over props until the refreshed props match, or block reopening while a save is running. Add a check for it.
+
 MyCRM project board: nothing open from the old to-do list. Bruno rotated `TOKEN_ENCRYPTION_KEY` himself (reported 2026-12-16). Decided by Bruno on 2026-12-16, do not reopen unless asked: gaps in quote numbering after deleting a draft stay, and the API gets no rate limit.
 
 Speed (fixed): measured on 2026-12-14 (see section 10). The database is not the main cost: calls take 17-122 ms (mostly 20-50), a page makes 3-8 of them (100-330 ms) against 350-750 ms of wall time, measured from the cloud sandbox. Slowest flow: create a quote, about 744 ms click to quote page. Cheap trims, each only 20-35 ms: Home and Tasks query `deals` twice; Tasks loads every contact and deal on each render; the 5 s auto-refresh costs 4-6 calls per refresh. The rest of the wait is network, rendering and the login proxy, which have not been measured. **Resolved:** after the Dublin region, the round-trip trims and the pending buttons, Bruno reported on 2026-12-14 that everything feels normal again, including creating a quote. The investigation is closed; the trims above are optional and not worth doing unless it gets slow again. `TIMING_LOGS` is set to `0` in Vercel (off); set it to `1` and redeploy to measure again.
@@ -129,6 +131,14 @@ Rules for testing on live: read-only by default (GET pages, `GET /api/v1/*`). An
 ## 10. Live test results (merged PRs)
 
 Newest first. One block per PR, with the date, what was checked, what was not, and anything odd. Open PRs get a PR comment instead.
+
+### Task pop-up like ClickUp, cards 1-3 (2026-12-16): all checks passed, one bug found
+Throwaway owner and staff on the live site, after the merge deployed. The same checks were first commented on the PR while it was open. Cards "two-column layout" and "properties as rows" went to Done; "big title and description edited in place" stays In review until the bug below is fixed.
+- No Save button. Closing right after typing by Esc, by outside click and by X saves the text; after about 2 s it shows "Saved."; rename with Enter works and clearing the title brings the old one back. Offline shows "Could not save. Try again" and keeps the text, Retry saves it.
+- Due date (shown dd/mm/yyyy), clear date, assignee, priority, status (the card moves column): each saves alone, nothing else changes, also after reload. Subtasks, comments (author and `dd/mm/yyyy, hh:mm`), delete comment work. Staff can edit and has no Delete. Tab reaches all pickers (the date takes 4 presses: day, month, year, calendar).
+- iPad portrait (820) and landscape (1180) and phone (390): the pop-up fits, no sideways scroll, tapping the date does not break it, a comment was posted from the phone view. No console errors (apart from the expected one while offline).
+- **Bug (data loss, small window):** reopening the same task within about 1 s of closing it shows the old text, and typing on top of it loses the previous edit. Reproduced on live (see section 6 and the card). Reopening after 1 s or more is fine.
+- Not checked: Safari, a real iPad or phone (the native date picker), the done status colour, a 20,000-character description.
 
 ### European dates and singular wording (2026-12-16): all passed
 Throwaway owner and staff on the live site, after the merge deployed, in English and in Portuguese. The same checks were first commented on the PR while it was open (`npm test`: 40 pass).
