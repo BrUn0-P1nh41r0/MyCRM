@@ -30,7 +30,7 @@ export default async function Automations() {
       <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
         {data?.map((a) => (
           <li key={a.id} className="flex items-center justify-between gap-4 py-2">
-            <span>{a.trigger === "enter" ? t.trigEnter : t.trigStale}: <b>{tr[a.stage]}</b> · {a.days} {t.days} → {a.title}</span>
+            <span>{a.trigger === "enter" ? t.trigEnter : t.trigStale}: <b>{tr[a.stage]}</b> · {a.days} {a.days === 1 ? t.day : t.days} → {a.title}</span>
             {mayDelete && <form action={deleteAutomation.bind(null, a.id)}><Submit className="text-red-600">{t.delete}</Submit></form>}
           </li>
         ))}

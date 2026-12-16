@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtDate, fmtDateTime } from "@/lib/dates";
 import { useActionState } from "react";
 import { createApiToken, revokeApiToken } from "./staff-actions";
 import { Submit } from "@/app/(app)/submit";
@@ -9,13 +10,13 @@ type Row = { id: string; name: string; who: string; expires_at: string; last_use
 
 export function ApiTokens({ staff, tokens, t }: { staff: { id: string; email: string }[]; tokens: Row[]; t: Record<string, string> }) {
   const [state, action, pending] = useActionState(createApiToken, {} as { token?: string; error?: boolean });
-  const when = (d: string | null) => (d ? new Date(d).toLocaleString() : t.never);
+  const when = (d: string | null) => (d ? fmtDateTime(d) : t.never);
   return (
     <>
       <p className="text-sm text-zinc-500">{t.apiTokensHint}</p>
       <ul>{tokens.map((k) => (
         <li key={k.id} className="flex justify-between gap-2 border-b border-zinc-200 py-1 dark:border-zinc-800">
-          <span>{k.name} <span className="text-xs text-zinc-500">· {k.who} · {t.lastUsed}: {when(k.last_used_at)} · {t.expires}: {k.expires_at.slice(0, 10)}</span></span>
+          <span>{k.name} <span className="text-xs text-zinc-500">· {k.who} · {t.lastUsed}: {when(k.last_used_at)} · {t.expires}: {fmtDate(k.expires_at)}</span></span>
           <form action={revokeApiToken.bind(null, k.id)}><Submit className="text-red-600">{t.revoke}</Submit></form>
         </li>
       ))}</ul>

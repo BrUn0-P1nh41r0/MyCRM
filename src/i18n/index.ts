@@ -54,7 +54,7 @@ const en = {
   automations: "Automations", autoHelp: "Create a follow-up task automatically.", trigEnter: "When a deal enters the stage", trigStale: "When a deal stays in the stage",
   autoDays: "Days (task due in N days / waiting N days)", autoWhat: "Task to create",
   reports: "Reports", mrr: "MRR (monthly recurring)", arr: "Annual run rate", wonThisMonth: "Won this month", winRate: "Win rate, last 90 days", avgDeal: "Average deal size",
-  avgCycle: "Average sales cycle", days: "days", quoteAcceptance: "Quote acceptance", overdueTasks: "Overdue tasks", dealsByStage: "Deals by stage", wonPerMonth: "One-off value won per month",
+  avgCycle: "Average sales cycle", day: "day", days: "days", quoteAcceptance: "Quote acceptance", overdueTasks: "Overdue tasks", dealsByStage: "Deals by stage", wonPerMonth: "One-off value won per month",
   lostReasons: "Lost reasons", noData: "Not enough data yet.", wonOf: "won of", closedWord: "closed", mrrNote: "MRR adds up the monthly value of every won deal. Cancellations are not tracked yet.",
   openPipelineOnce: "Open pipeline (one-off)", acceptedOf: "accepted of", answered: "answered",
   projects: "Projects", newProject: "New project", projectName: "Project name", noProjects: "No projects yet.", backToProjects: "All projects", addTask: "Add task", editTask: "Edit", menu: "Options", assignee: "Assignee", unassigned: "Unassigned", priority: "Priority",
@@ -122,7 +122,7 @@ const ptPT: Dict = {
   automations: "Automações", autoHelp: "Cria uma tarefa de acompanhamento automaticamente.", trigEnter: "Quando um negócio entra na fase", trigStale: "Quando um negócio fica parado na fase",
   autoDays: "Dias (tarefa para daqui a N dias / parado há N dias)", autoWhat: "Tarefa a criar",
   reports: "Relatórios", mrr: "MRR (recorrente mensal)", arr: "Recorrente anual", wonThisMonth: "Ganho este mês", winRate: "Taxa de sucesso, últimos 90 dias", avgDeal: "Valor médio por negócio",
-  avgCycle: "Ciclo de venda médio", days: "dias", quoteAcceptance: "Aceitação de orçamentos", overdueTasks: "Tarefas em atraso", dealsByStage: "Negócios por fase", wonPerMonth: "Valor único ganho por mês",
+  avgCycle: "Ciclo de venda médio", day: "dia", days: "dias", quoteAcceptance: "Aceitação de orçamentos", overdueTasks: "Tarefas em atraso", dealsByStage: "Negócios por fase", wonPerMonth: "Valor único ganho por mês",
   lostReasons: "Motivos de perda", noData: "Ainda sem dados suficientes.", wonOf: "ganhos em", closedWord: "fechados", mrrNote: "O MRR soma o valor mensal de todos os negócios ganhos. Os cancelamentos ainda não são registados.",
   openPipelineOnce: "Pipeline em aberto (valor único)", acceptedOf: "aceites em", answered: "respondidos",
 

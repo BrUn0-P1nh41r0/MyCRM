@@ -1,3 +1,4 @@
+import { fmtDateTime } from "@/lib/dates";
 import { getT } from "@/i18n";
 import { getConnection } from "@/lib/mail";
 import { canDelete } from "@/lib/role";
@@ -56,7 +57,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       {synced !== undefined && <p className="text-sm text-green-700">{synced} {t.imported}. {more && t.moreToImport}</p>}
       {conn ? (
         <div className="flex flex-col gap-2">
-          <p className="text-sm">{t.connectedAs} <b>{conn.email}</b> · {t.lastSynced}: {conn.last_synced_at ? new Date(conn.last_synced_at).toLocaleString() : t.never}</p>
+          <p className="text-sm">{t.connectedAs} <b>{conn.email}</b> · {t.lastSynced}: {conn.last_synced_at ? fmtDateTime(conn.last_synced_at) : t.never}</p>
           <p className="text-sm text-zinc-500">{t.syncNote}</p>
           <div className="flex gap-2">
             <form action={syncNow}><Submit className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.syncNow}</Submit></form>

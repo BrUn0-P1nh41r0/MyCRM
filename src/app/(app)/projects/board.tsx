@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtDate, fmtDateTime } from "@/lib/dates";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { PRIORITIES, PRIORITY_DOT, STATUSES, STATUS_DOT, type Priority, type Status } from "@/lib/projects";
 import { addComment, addSubtask, deleteComment, deleteProjectTask, deleteSubtask, moveProjectTask, setSubtaskDone, updateProjectTask } from "./actions";
@@ -32,7 +33,7 @@ export function TaskForm({ action, task, members, t, submit }: { action: (f: For
   );
 }
 
-export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, userId }: { projectId: string; tasks: PTask[]; members: Member[]; t: T; locale: string; mayDelete: boolean; userId: string }) {
+export function ProjectBoard({ projectId, tasks, members, t, mayDelete, userId }: { projectId: string; tasks: PTask[]; members: Member[]; t: T; mayDelete: boolean; userId: string }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -40,7 +41,6 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, 
   const open = tasks.find((k) => k.id === openId);
   const who = (id: string | null) => members.find((m) => m.id === id)?.label;
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
-  const day = (d: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(d));
 
   const subs = (k: PTask) => k.project_subtasks ?? [];
   const coms = (k: PTask) => k.project_comments ?? [];
@@ -78,7 +78,7 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, 
                         <div className="mt-0.5 flex flex-wrap gap-x-2 pl-4 text-xs text-zinc-500">
                           {subs(k).length > 0 && <span>✓ {subs(k).filter((x) => x.done).length}/{subs(k).length}</span>}
                           {coms(k).length > 0 && <span>💬 {coms(k).length}</span>}
-                          {k.due_date && <span className={k.due_date < today && status !== "done" ? "text-red-600" : ""}>{day(k.due_date)}</span>}
+                          {k.due_date && <span className={k.due_date < today && status !== "done" ? "text-red-600" : ""}>{fmtDate(k.due_date)}</span>}
                           {k.assignee_id && <span className="truncate">{who(k.assignee_id) ?? ""}</span>}
                         </div>
                       )}
@@ -110,7 +110,7 @@ export function ProjectBoard({ projectId, tasks, members, t, locale, mayDelete, 
               {mayDelete && <form action={async () => { setOpenId(null); await deleteProjectTask(projectId, open.id); }}><Submit className="text-xs text-red-600 hover:underline">{t.delete}</Submit></form>}
             </div>
             <div className="flex flex-col gap-4">
-              <Extras projectId={projectId} task={open} members={members} t={t} locale={locale} mayDelete={mayDelete} userId={userId} />
+              <Extras projectId={projectId} task={open} members={members} t={t} mayDelete={mayDelete} userId={userId} />
             </div>
           </div>
         </Dialog>
@@ -132,11 +132,10 @@ function Dialog({ onClose, children }: { onClose: () => void; children: React.Re
 }
 
 // Checklist and comments of one task, shown inside its open card.
-function Extras({ projectId, task, members, t, locale, mayDelete, userId }: { projectId: string; task: PTask; members: Member[]; t: T; locale: string; mayDelete: boolean; userId: string }) {
+function Extras({ projectId, task, members, t, mayDelete, userId }: { projectId: string; task: PTask; members: Member[]; t: T; mayDelete: boolean; userId: string }) {
   const [, start] = useTransition();
   const subs = [...(task.project_subtasks ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const coms = [...(task.project_comments ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
-  const when = (d: string) => new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(d));
   return (
     <>
       <div className="flex flex-col gap-1.5">
@@ -158,7 +157,7 @@ function Extras({ projectId, task, members, t, locale, mayDelete, userId }: { pr
         {coms.map((c) => (
           <div key={c.id} className="rounded-lg bg-zinc-900 px-2.5 py-2">
             <div className="flex items-center gap-2 text-xs text-zinc-500">
-              <span className="truncate">{members.find((m) => m.id === c.created_by)?.label ?? "—"} · {when(c.created_at)}</span>
+              <span className="truncate">{members.find((m) => m.id === c.created_by)?.label ?? "—"} · {fmtDateTime(c.created_at)}</span>
               {(mayDelete || c.created_by === userId) && <button type="button" aria-label={t.delete} onClick={() => start(() => deleteComment(projectId, c.id))} className="ml-auto px-1 text-red-600">×</button>}
             </div>
             <p className="whitespace-pre-wrap break-words">{c.body}</p>

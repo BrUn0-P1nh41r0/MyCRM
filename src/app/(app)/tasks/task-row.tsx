@@ -1,3 +1,4 @@
+import { fmtDate } from "@/lib/dates";
 import Link from "next/link";
 import { deleteTask, setTaskDone } from "../actions";
 import { Submit } from "@/app/(app)/submit";
@@ -16,7 +17,7 @@ export function TaskRow({ task: k, t, overdue, mayDelete }: { task: TaskItem; t:
       <div className="flex-1">
         <div className={k.done ? "line-through opacity-60" : "font-medium"}>{k.title}</div>
         <div className={`text-xs ${overdue ? "text-red-600" : "text-zinc-500"}`}>
-          {t[k.kind]} · {k.due_date}{k.due_time ? ` ${k.due_time.slice(0, 5)}` : ""}
+          {t[k.kind]} · {fmtDate(k.due_date)}{k.due_time ? ` ${k.due_time.slice(0, 5)}` : ""}
           {k.contact && <> · <Link href={`/contacts/${k.contact.id}`}>{k.contact.full_name}</Link></>}
           {k.deal && <> · <Link href={`/deals/${k.deal.id}`}>{k.deal.title}</Link></>}
         </div>

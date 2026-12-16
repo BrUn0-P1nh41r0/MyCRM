@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getLocale, getT } from "@/i18n";
+import { getT } from "@/i18n";
 import { allRows } from "@/lib/paged";
 import { canDelete } from "@/lib/role";
 import { adminClient, adminConfigured } from "@/lib/supabase/admin";
@@ -14,7 +14,6 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const { id } = await params;
   const { error } = await searchParams;
   const t = await getT();
-  const locale = await getLocale();
   const supabase = await createClient();
   const { data: p } = await supabase.from("projects").select("id,organization_id,name,internal").eq("id", id).maybeSingle();
   if (!p) notFound();
@@ -42,7 +41,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         </Modal>
       </div>
       {error && <p role="alert" className="text-red-600">{t.projectError}</p>}
-      <ProjectBoard projectId={id} tasks={tasks} members={members} t={tr} locale={locale} mayDelete={mayDelete} userId={user?.id ?? ""} />
+      <ProjectBoard projectId={id} tasks={tasks} members={members} t={tr} mayDelete={mayDelete} userId={user?.id ?? ""} />
     </div>
   );
 }
