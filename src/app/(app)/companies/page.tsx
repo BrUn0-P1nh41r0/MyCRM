@@ -13,7 +13,7 @@ export default async function Companies() {
         {data?.length ? data.map((c) => (
           <li key={c.id} className="py-2">
             <Link href={`/companies/${c.id}`} className="font-medium">{c.name}</Link>
-            <span className="ml-2 text-sm text-zinc-500">{[c.nif, `${(c.contacts as unknown as { count: number }[])[0]?.count ?? 0} ${t.contactsCount}`].filter(Boolean).join(" · ")}</span>
+            <span className="ml-2 text-sm text-zinc-500">{[c.nif, `${(c.contacts as unknown as { count: number }[])[0]?.count ?? 0} ${(c.contacts as unknown as { count: number }[])[0]?.count === 1 ? t.contact : t.contactsCount}`].filter(Boolean).join(" · ")}</span>
           </li>
         )) : <li className="py-2 text-zinc-500">{t.noResults}</li>}
       </ul>

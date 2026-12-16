@@ -1,3 +1,4 @@
+import { fmtDate } from "@/lib/dates";
 import Link from "next/link";
 import { getT } from "@/i18n";
 import { createClient } from "@/lib/supabase/server";
@@ -34,7 +35,7 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<{
             return (
               <li key={q.id} className="flex justify-between py-2">
                 <Link href={`/quotes/${q.id}`} className="font-medium hover:underline">{q.number} <span className="font-normal text-zinc-500">{who}</span></Link>
-                <span className="text-sm text-zinc-500">{tr[q.status]} · {q.issue_date}</span>
+                <span className="text-sm text-zinc-500">{tr[q.status]} · {fmtDate(q.issue_date)}</span>
               </li>
             );
           })}

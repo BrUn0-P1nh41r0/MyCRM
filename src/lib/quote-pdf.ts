@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import { fmtDate } from "./dates.ts";
 import { eur, lineNet, quoteTotals, type QuoteLine } from "./quote.ts";
 
 type Lang = "pt-PT" | "en";
@@ -16,8 +17,6 @@ const L = {
     net: "Subtotal", vatOn: "VAT", grand: "Total due", notes: "Notes", iban: "IBAN", nif: "VAT no.", foot: "This document is not an invoice." },
 } as const;
 
-const fmtDate = (d: string, lang: Lang) => { const [y, m, day] = d.split("-"); return lang === "en" ? `${y}-${m}-${day}` : `${day}/${m}/${y}`; };
-
 export function renderQuotePdf(q: PdfQuote): Promise<Buffer> {
   const t = L[q.language];
   const doc = new PDFDocument({ size: "A4", margins: { top: 50, left: 50, right: 50, bottom: 30 }, info: { Title: `${t.quote} ${q.number}` } });
@@ -34,7 +33,7 @@ export function renderQuotePdf(q: PdfQuote): Promise<Buffer> {
   doc.fillColor("#000").moveDown(1.5);
   doc.font("Helvetica-Bold").fontSize(20).text(`${t.quote} ${q.number}`);
   doc.font("Helvetica").fontSize(10)
-    .text(lines(`${t.date}: ${fmtDate(q.issue_date, q.language)}`, q.valid_until && `${t.valid}: ${fmtDate(q.valid_until, q.language)}`));
+    .text(lines(`${t.date}: ${fmtDate(q.issue_date)}`, q.valid_until && `${t.valid}: ${fmtDate(q.valid_until)}`));
   const client = lines(q.client.name, q.client.nif && `${t.nif}: ${q.client.nif}`, q.client.address, q.client.email);
   if (client) { doc.moveDown().font("Helvetica-Bold").text(t.client).font("Helvetica").text(client); }
   doc.moveDown();

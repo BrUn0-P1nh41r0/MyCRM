@@ -51,7 +51,7 @@ export default async function Reports() {
         <Tile label={t.wonThisMonth} value={money(r.wonThisMonth.once)} note={`${r.wonThisMonth.count} · +${money(r.wonThisMonth.monthly)}${t.perMonth}`} />
         <Tile label={t.winRate} value={pct(r.winRate)} note={r.recentClosed ? `${r.recentWon} ${t.wonOf} ${r.recentClosed} ${t.closedWord}` : t.noData} />
         <Tile label={t.avgDeal} value={r.avgDeal === null ? "–" : money(r.avgDeal)} />
-        <Tile label={t.avgCycle} value={r.avgCycleDays === null ? "–" : `${Math.round(r.avgCycleDays)} ${t.days}`} />
+        <Tile label={t.avgCycle} value={r.avgCycleDays === null ? "–" : `${Math.round(r.avgCycleDays)} ${Math.round(r.avgCycleDays) === 1 ? t.day : t.days}`} />
         <Tile label={t.quoteAcceptance} value={pct(r.quotes.acceptance)} note={r.quotes.accepted + r.quotes.rejected ? `${r.quotes.accepted} ${t.acceptedOf} ${r.quotes.accepted + r.quotes.rejected} ${t.answered}` : t.noData} />
         <Tile label={t.overdueTasks} value={String(overdue ?? 0)} />
       </div>

@@ -1,3 +1,4 @@
+import { fmtDateTime } from "@/lib/dates";
 import { notFound } from "next/navigation";
 import { getT } from "@/i18n";
 import { getConnection } from "@/lib/mail";
@@ -127,7 +128,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         <ul className="flex flex-col gap-2">
           {interactions.map((i) => (
             <li key={i.id} className="rounded border border-zinc-200 p-3 dark:border-zinc-800">
-              <div className="text-xs text-zinc-500">{tr[i.kind] ?? t.email}{i.direction === "in" ? " ←" : i.direction === "out" ? " →" : ""} · {new Date(i.occurred_at).toLocaleString()}</div>
+              <div className="text-xs text-zinc-500">{tr[i.kind] ?? t.email}{i.direction === "in" ? " ←" : i.direction === "out" ? " →" : ""} · {fmtDateTime(i.occurred_at)}</div>
               {i.subject && <div className="font-medium">{i.link ? <a href={i.link} target="_blank" rel="noreferrer" className="underline">{i.subject}</a> : i.subject}</div>}
               <div className="whitespace-pre-wrap">{i.body}</div>
             </li>
