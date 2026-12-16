@@ -48,6 +48,7 @@ MyCRM is a CRM the owner (based in Portugal; the app is pt-PT first) built for h
 25. Dates are European (dd/mm/yyyy, 24h Lisbon time) in both languages, in the UI and on quote PDFs: use `fmtDate` / `fmtDateTime` from `src/lib/dates.ts`, never `toLocaleString()`. Singular "1 Contact" and "1 day".
 26. Task pop-up like ClickUp (cards 1-3 of section 6): two columns with comments on the right (stacked on a phone), title and description edited in place, property rows for status, assignee, due date, priority. `projects/task-view.tsx`; each field saves alone through `updateTaskField` (`taskPatch` in `src/lib/projects.ts` is the allow-list), so never go back to posting the whole task from a form. Status goes through `moveProjectTask`. Edits the page props do not show yet are kept per task (`unsettled` in `task-view.tsx`, logic and tests in `src/lib/projects.ts`), so reopening a task before its save returns shows the typed values; any new editable field must go through the saver's `set`.
 27. Ruflo set up with `ruflo init` (dev tooling only, not part of the app): `.claude/` gets agents, commands, skills and helpers, `.claude-flow/` its config, and `.claude/settings.json` enables the ruflo plugins. Nothing of ruflo's is pre-approved, and its tools that run commands are denied there. The existing SessionStart `graphify` hook was kept. `.swarm/` and other runtime files are gitignored.
+28. Client list on Pipeline and Tasks (`?client=company:<id>` / `contact:<id>` / `none`, logic in `src/lib/clients.ts`, `client-sidebar.tsx`), deal name on each task, `/my-tasks` (linked from Tasks and the Home overdue tile; not in the nav bar, which is full at 1024px in Portuguese), linked projects on company and deal pages, filters on the project board, previous/next arrows in the task pop-up (card 7), subtasks restyle (card 8). The auto-refresh asks the server before refreshing, so an offline page stays on screen. ESLint ignores ruflo's `.claude/` scripts.
 
 Migrations (all applied to the live database): 0001 foundation, 0002 contacts/companies, 0003 deals, 0004 tasks, 0005 quotes, 0006 email, 0007 gmail, 0008 template channel, 0009 automations, 0010 staff, 0011 lock sent quotes, 0012 owner-only deletes, 0013 restore_backup, 0014 pipeline_hidden, 0015 one quote per deal, 0016 generic NIF, 0017 projects, 0018 subtasks and comments, 0019 api_tokens (+ service-role grants), 0020 internal projects, 0021 task position.
 
@@ -91,7 +92,15 @@ The internal project **MyCRM** on the live board holds the backlog (see section 
 
 ## 6. Open items and ideas
 
-**Open (card on the board, medium): the project board turns blank when the browser is offline for about 5 seconds**, even with nothing edited: the 5-second auto-refresh (`auto-refresh.tsx`) fails and the browser falls back to a full page load. Skip the refresh while offline and catch a failed refresh; check the other pages that use it.
+**Open, asked for by Bruno on 2026-12-16, all need a migration and none is started:**
+- Tasks as a board like Projects (Bruno chose: columns To do / In progress / In review / Done, pop-up per task, deal on each card). `tasks` has no status; keep `done_at` in step with it (Home, Calendar, the overdue count and automations read or write `done_at`).
+- Card 4: start date next to the due date.
+- Card 5: tags on project tasks.
+- Card 6: activity lines in the comments panel.
+
+Bruno agreed to run the SQL in Supabase himself before merging. In the session of 2026-12-16 the step that wrote and locally tested these migrations was blocked by Claude Code's auto mode check, so there are no migration files yet.
+
+To check when doing them: `restore_backup` uses `jsonb_populate_recordset`, so from reading the code a backup taken before a NOT NULL column was added (`projects.internal`, `project_tasks.position`) probably does not restore. Not reproduced.
 
 MyCRM project board: nothing open from the old to-do list. Bruno rotated `TOKEN_ENCRYPTION_KEY` himself (reported 2026-12-16). Decided by Bruno on 2026-12-16, do not reopen unless asked: gaps in quote numbering after deleting a draft stay, and the API gets no rate limit.
 
