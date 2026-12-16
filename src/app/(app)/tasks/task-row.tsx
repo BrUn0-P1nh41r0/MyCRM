@@ -19,7 +19,7 @@ export function TaskRow({ task: k, t, overdue, mayDelete }: { task: TaskItem; t:
         <div className={`text-xs ${overdue ? "text-red-600" : "text-zinc-500"}`}>
           {t[k.kind]} · {fmtDate(k.due_date)}{k.due_time ? ` ${k.due_time.slice(0, 5)}` : ""}
           {k.contact && <> · <Link href={`/contacts/${k.contact.id}`}>{k.contact.full_name}</Link></>}
-          {k.deal && <> · <Link href={`/deals/${k.deal.id}`}>{k.deal.title}</Link></>}
+          {k.deal && <> · {t.deal}: <Link href={`/deals/${k.deal.id}`} className="text-zinc-200 underline-offset-2 hover:underline">{k.deal.title}</Link></>}
         </div>
       </div>
       {mayDelete && <form action={deleteTask.bind(null, k.id)}>

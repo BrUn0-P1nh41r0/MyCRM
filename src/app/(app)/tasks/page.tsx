@@ -7,27 +7,33 @@ import { AutoRefresh } from "../auto-refresh";
 import { createTask } from "../actions";
 import { TaskRow, type TaskItem } from "./task-row";
 import { allRows } from "@/lib/paged";
+import { clientOf, ofClient, type Party } from "@/lib/clients";
+import { ClientSidebar } from "../client-sidebar";
 import { ContactDeal } from "../company-contact";
 import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 const KINDS = ["task", "call", "meeting", "email"] as const;
 
-export default async function Tasks() {
+export default async function Tasks({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
+  const { client } = await searchParams;
   const t = await getT();
   const tr = t as unknown as Record<string, string>;
   const supabase = await createClient();
   await runStale(supabase).catch(() => {});
   const [mayDelete, data, contacts, deals] = await Promise.all([
     canDelete(supabase),
-    allRows((a, b) => supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,contacts(id,full_name),deals(id,title)").order("due_date").order("due_time", { nullsFirst: true }).order("id").range(a, b)),
+    allRows((a, b) => supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,contacts(id,full_name,companies(id,name)),deals(id,title,companies(id,name),contacts(id,full_name))").order("due_date").order("due_time", { nullsFirst: true }).order("id").range(a, b)),
     allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
     allRows((a, b) => supabase.from("deals").select("id,title,contact_id").order("title").order("id").range(a, b)),
   ]);
-  const items: TaskItem[] = data.map((k) => ({
+  // A task belongs to its deal's client; without a deal (or a deal without a client), to its contact's.
+  const all = data.map((k) => ({
     id: k.id, title: k.title, kind: k.kind, due_date: k.due_date, due_time: k.due_time, done: !!k.done_at,
     contact: k.contacts as unknown as TaskItem["contact"], deal: k.deals as unknown as TaskItem["deal"],
+    client: clientOf(k.deals as unknown as Party) ?? clientOf({ companies: (k.contacts as unknown as Party | null)?.companies, contacts: k.contacts as unknown as Party["contacts"] }),
   }));
+  const items = ofClient(all, client);
   const today = todayLisbon();
   const open = items.filter((k) => !k.done);
   const groups = [
@@ -38,7 +44,9 @@ export default async function Tasks() {
   ];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 lg:flex-row">
+      <ClientSidebar path="/tasks" current={client} labels={t} items={all.map((k) => ({ client: k.client, open: !k.done }))} />
+      <div className="flex min-w-0 flex-1 flex-col gap-6">
       <AutoRefresh />
       <h1 className="text-2xl font-semibold">{t.tasks}</h1>
       <form action={createTask} className="grid grid-cols-2 gap-2">
@@ -61,6 +69,7 @@ export default async function Tasks() {
         </section>
       ))}
       {!items.length && <p className="text-zinc-500">{t.noResults}</p>}
+      </div>
     </div>
   );
 }
