@@ -118,6 +118,12 @@ Rules for testing on live: read-only by default (GET pages, `GET /api/v1/*`). An
 
 Newest first. One block per PR, with the date, what was checked, what was not, and anything odd. Open PRs get a PR comment instead.
 
+### European dates and singular wording (2026-12-16): all passed
+Throwaway owner and staff on the live site, after the merge deployed, in English and in Portuguese. The same checks were first commented on the PR while it was open (`npm test`: 40 pass).
+- dd/mm/yyyy on Tasks and Home, the quote list, both quote PDFs (English and Portuguese), the project card due date, and Settings token "expires". `dd/mm/yyyy, hh:mm` (Lisbon time) on the contact timeline, a project comment and the token "last used". No ISO dates left in lists. The helper also gives 13:00 Lisbon for 12:00 UTC in July.
+- "1 Contact" / "2 Contacts" ("1 Contacto" / "2 Contactos"); "1 day" / "3 days" ("1 dia" / "3 dias") on Automations; Reports "20 days" / "20 dias". No console errors.
+- Not checked: the "last synced" date on Settings (no mailbox in the test org); the native date pickers (they follow the browser language); a one-day sales cycle on Reports (code reading only).
+
 ### To-do fixes: duplicate NIF, company/contact check, API project edit, Team tests (2026-12-16): all passed
 Throwaway owner and staff on the live site, after the merge deployed. The same checks, plus the English read-through, were first commented on the PR while it was open (`npm test`: 39 pass).
 - Duplicate NIF: a fresh NIF saves; the same NIF again says "A company with this NIF already exists." (pt: "Já existe uma empresa com este NIF."), keeps the typed values; a malformed NIF still says "Invalid NIF."; two companies with 999999990 still work.
