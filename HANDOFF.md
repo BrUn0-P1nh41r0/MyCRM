@@ -90,6 +90,8 @@ The internal project **MyCRM** on the live board holds the backlog (see section 
 
 ## 6. Open items and ideas
 
+**Open (card on the board, medium): the project board turns blank when the browser is offline for about 5 seconds**, even with nothing edited: the 5-second auto-refresh (`auto-refresh.tsx`) fails and the browser falls back to a full page load. Skip the refresh while offline and catch a failed refresh; check the other pages that use it.
+
 MyCRM project board: nothing open from the old to-do list. Bruno rotated `TOKEN_ENCRYPTION_KEY` himself (reported 2026-12-16). Decided by Bruno on 2026-12-16, do not reopen unless asked: gaps in quote numbering after deleting a draft stay, and the API gets no rate limit.
 
 Speed (fixed): measured on 2026-12-14 (see section 10). The database is not the main cost: calls take 17-122 ms (mostly 20-50), a page makes 3-8 of them (100-330 ms) against 350-750 ms of wall time, measured from the cloud sandbox. Slowest flow: create a quote, about 744 ms click to quote page. Cheap trims, each only 20-35 ms: Home and Tasks query `deals` twice; Tasks loads every contact and deal on each render; the 5 s auto-refresh costs 4-6 calls per refresh. The rest of the wait is network, rendering and the login proxy, which have not been measured. **Resolved:** after the Dublin region, the round-trip trims and the pending buttons, Bruno reported on 2026-12-14 that everything feels normal again, including creating a quote. The investigation is closed; the trims above are optional and not worth doing unless it gets slow again. `TIMING_LOGS` is set to `0` in Vercel (off); set it to `1` and redeploy to measure again.
@@ -129,6 +131,14 @@ Rules for testing on live: read-only by default (GET pages, `GET /api/v1/*`). An
 ## 10. Live test results (merged PRs)
 
 Newest first. One block per PR, with the date, what was checked, what was not, and anything odd. Open PRs get a PR comment instead.
+
+### Fix: task text lost when reopening a task right after closing it (2026-12-16): all passed
+Throwaway owner and staff on the live site, after the merge deployed. The same checks were first commented on the PR while it was open (`npm test`: 44 pass). Cards "Task pop-up: reopening right after closing shows the old text" and "Task view: big title and description edited in place" went to Done.
+- Type "BASE plus FIRST", close with X, reopen after 0, 300 and 700 ms: it shows that text every time; add " plus SECOND", close, reload: the database has all of it (before the fix the 300 ms case lost FIRST).
+- Quick reopen after rename, priority change, setting and clearing the date, removing the assignee: each shows the new value at once and is saved. First save slower than the second (delayed 2.5 s): the database ends with the second text. After an outside change and the auto-refresh the pop-up shows the outside text. Saves failing after closing: the board shows "Could not save...", reopening shows the last saved text, typing saves again when it works.
+- Regression: the 28 checks of the pop-up PR pass again on live.
+- The outside change in the test was a database update standing in for `PATCH /api/v1/tasks/:id` (the real API token belongs to the real organisation, so I did not use it).
+- Found, not from this PR: offline for about 5 seconds the board turns blank (card on the board, see section 6). Not checked: the brief old status after a quick reopen, Safari, a real iPad or phone.
 
 ### Task pop-up like ClickUp, cards 1-3 (2026-12-16): all checks passed, one bug found
 Throwaway owner and staff on the live site, after the merge deployed. The same checks were first commented on the PR while it was open. Cards "two-column layout" and "properties as rows" went to Done; "big title and description edited in place" stays In review until the bug below is fixed.
