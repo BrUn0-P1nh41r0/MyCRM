@@ -5,7 +5,7 @@ import { createApiToken, revokeApiToken } from "./staff-actions";
 import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
-type Row = { id: string; name: string; who: string; created_at: string; last_used_at: string | null };
+type Row = { id: string; name: string; who: string; expires_at: string; last_used_at: string | null };
 
 export function ApiTokens({ staff, tokens, t }: { staff: { id: string; email: string }[]; tokens: Row[]; t: Record<string, string> }) {
   const [state, action, pending] = useActionState(createApiToken, {} as { token?: string; error?: boolean });
@@ -15,7 +15,7 @@ export function ApiTokens({ staff, tokens, t }: { staff: { id: string; email: st
       <p className="text-sm text-zinc-500">{t.apiTokensHint}</p>
       <ul>{tokens.map((k) => (
         <li key={k.id} className="flex justify-between gap-2 border-b border-zinc-200 py-1 dark:border-zinc-800">
-          <span>{k.name} <span className="text-xs text-zinc-500">· {k.who} · {t.lastUsed}: {when(k.last_used_at)}</span></span>
+          <span>{k.name} <span className="text-xs text-zinc-500">· {k.who} · {t.lastUsed}: {when(k.last_used_at)} · {t.expires}: {k.expires_at.slice(0, 10)}</span></span>
           <form action={revokeApiToken.bind(null, k.id)}><Submit className="text-red-600">{t.revoke}</Submit></form>
         </li>
       ))}</ul>

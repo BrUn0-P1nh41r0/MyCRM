@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { dealFollowsQuote } from "@/lib/deal-stage";
+import { pairRefused } from "@/lib/company-contact";
 import { createClient } from "@/lib/supabase/server";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
@@ -26,6 +27,7 @@ export async function createQuote(f: FormData) {
     if (have) redirect(`/quotes/${have.id}`);
   }
   if (!company_id) redirect(deal ? `/deals/${deal_id}?error=company` : "/quotes?error=company"); // a quote belongs to a company
+  if (!deal && await pairRefused(supabase, { company_id, contact_id })) redirect("/quotes?error=mismatch"); // a deal's own pair was checked on the deal
   const { data, error } = await supabase.from("quotes")
     .insert({ deal_id: deal ? deal_id : null, contact_id, company_id, language: lang(f), valid_until: text(f, "valid_until") })
     .select("id").single();
@@ -38,7 +40,10 @@ export async function createQuote(f: FormData) {
 
 export async function updateQuote(id: string, f: FormData) {
   if (!text(f, "company_id")) redirect(`/quotes/${id}?error=company`);
-  const { error } = await (await createClient()).from("quotes").update({
+  const supabase = await createClient();
+  const { data: stored } = await supabase.from("quotes").select("company_id,contact_id").eq("id", id).maybeSingle();
+  if (await pairRefused(supabase, { company_id: text(f, "company_id"), contact_id: text(f, "contact_id") }, stored)) redirect(`/quotes/${id}?error=mismatch`);
+  const { error } = await supabase.from("quotes").update({
     language: lang(f), valid_until: text(f, "valid_until"), issue_date: text(f, "issue_date") ?? undefined,
     contact_id: text(f, "contact_id"), company_id: text(f, "company_id"), notes: text(f, "notes"),
   }).eq("id", id);

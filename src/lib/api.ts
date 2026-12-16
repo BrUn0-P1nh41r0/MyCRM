@@ -1,4 +1,4 @@
-import { hashToken } from "./api-token";
+import { hashToken, tokenExpiry } from "./api-token";
 import { PRIORITIES, STATUSES } from "./projects";
 import { adminClient, adminConfigured } from "./supabase/admin";
 
@@ -11,8 +11,8 @@ export async function authed(req: Request) {
   const token = /^Bearer (\S+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
   if (!token || !adminConfigured()) return null;
   const admin = adminClient();
-  const { data } = await admin.from("api_tokens").select("id,organization_id,user_id").eq("token_hash", hashToken(token)).maybeSingle();
-  if (!data) return null;
+  const { data } = await admin.from("api_tokens").select("id,organization_id,user_id,created_at").eq("token_hash", hashToken(token)).maybeSingle();
+  if (!data || tokenExpiry(data.created_at) <= new Date()) return null;
   void admin.from("api_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", data.id).then(() => {});
   return { admin, org: data.organization_id as string, user: data.user_id as string };
 }

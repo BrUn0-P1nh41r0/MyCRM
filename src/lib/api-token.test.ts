@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hashToken, newToken } from "./api-token.ts";
+import { hashToken, newToken, tokenExpiry } from "./api-token.ts";
 
 test("tokens are long, unique and hashed deterministically", () => {
   const a = newToken(), b = newToken();
@@ -9,4 +9,8 @@ test("tokens are long, unique and hashed deterministically", () => {
   assert.equal(hashToken(a), hashToken(a));
   assert.notEqual(hashToken(a), hashToken(b));
   assert.match(hashToken(a), /^[0-9a-f]{64}$/);
+});
+
+test("tokens expire 365 days after creation", () => {
+  assert.equal(tokenExpiry("2026-12-16T10:00:00+00:00").toISOString(), "2027-12-16T10:00:00.000Z");
 });

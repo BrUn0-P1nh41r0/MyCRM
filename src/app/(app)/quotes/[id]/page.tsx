@@ -57,7 +57,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         <h1 className="text-2xl font-semibold">{t.quote} {q.number}</h1>
         <span className="rounded bg-zinc-100 px-2 py-1 text-sm dark:bg-zinc-800">{tr[q.status]}</span>
       </div>
-      {error && <p className="text-sm text-red-600">{error === "company" ? t.quoteNeedsCompany : t.quoteNotOk}</p>}
+      {error && <p className="text-sm text-red-600">{error === "company" ? t.quoteNeedsCompany : error === "mismatch" ? t.pairMismatch : t.quoteNotOk}</p>}
       {mailMsg && <p className={`text-sm ${mail === "sent" ? "text-green-700" : "text-red-600"}`}>{mailMsg}</p>}
       {locked && <p className="rounded border border-zinc-300 p-3 text-sm dark:border-zinc-700">{t.quoteLocked}</p>}
       {incomplete && <p className="rounded border border-amber-400 p-3 text-sm">{t.settingsIncomplete} <Link href="/settings" className="underline">{t.settings}</Link></p>}

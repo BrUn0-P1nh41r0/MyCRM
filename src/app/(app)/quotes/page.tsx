@@ -20,7 +20,7 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<{
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{t.quotes}</h1>
-      {error && <p className="text-sm text-red-600">{error === "company" ? t.quoteNeedsCompany : t.quoteNotOk}</p>}
+      {error && <p className="text-sm text-red-600">{error === "company" ? t.quoteNeedsCompany : error === "mismatch" ? t.pairMismatch : t.quoteNotOk}</p>}
       <form action={createQuote} className="grid grid-cols-2 gap-2">
         <CompanyContact companies={companies} contacts={contacts} requiredCompany labels={{ company: t.company, contact: t.contact, none: t.none }} className={input} />
         <select name="language" aria-label={t.language} className={input}><option value="pt-PT">Português</option><option value="en">English</option></select>

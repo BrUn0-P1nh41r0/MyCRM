@@ -6,6 +6,7 @@ import { adminClient, adminConfigured } from "@/lib/supabase/admin";
 import { createTemplate, deleteTemplate, disconnectMail, syncNow } from "../mail-actions";
 import { restoreBackup, saveSettings } from "./actions";
 import { ApiTokens } from "./api-tokens";
+import { tokenExpiry } from "@/lib/api-token";
 import { changePassword, createStaff, removeStaff } from "./staff-actions";
 import { Submit } from "@/app/(app)/submit";
 
@@ -109,7 +110,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       {isOwner && adminConfigured() && <>
         <h2 className="mt-6 text-xl font-semibold">{t.apiTokens}</h2>
         <ApiTokens t={tr} staff={team.filter((m) => m.role === "member").map((m) => ({ id: m.user_id, email: m.email }))}
-          tokens={(tokenRows ?? []).map((k) => ({ id: k.id, name: k.name, who: team.find((m) => m.user_id === k.user_id)?.email ?? "", created_at: k.created_at, last_used_at: k.last_used_at }))} />
+          tokens={(tokenRows ?? []).map((k) => ({ id: k.id, name: k.name, who: team.find((m) => m.user_id === k.user_id)?.email ?? "", expires_at: tokenExpiry(k.created_at).toISOString(), last_used_at: k.last_used_at }))} />
       </>}
       <form action={changePassword} className="grid grid-cols-2 gap-2">
         <input name="password" type="password" required minLength={8} placeholder={t.newPassword} aria-label={t.newPassword} autoComplete="new-password" className={input} />

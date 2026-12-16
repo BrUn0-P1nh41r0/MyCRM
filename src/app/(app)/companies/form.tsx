@@ -16,7 +16,7 @@ export function CompanyForm({ t }: { t: Record<string, string> }) {
       <input name="website" defaultValue={state?.values?.website} placeholder={t.website} className={input} />
       <input name="country" defaultValue={state?.values?.country ?? "PT"} maxLength={2} placeholder={t.country} className={input} />
       <input name="address" defaultValue={state?.values?.address} placeholder={t.address} className={`${input} col-span-2`} />
-      {state?.error && <p className="col-span-2 text-sm text-red-600">{t.invalidNif}</p>}
+      {state?.error && <p className="col-span-2 text-sm text-red-600">{t[state.error]}</p>}
       <button disabled={pending} className="col-span-2 rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover disabled:opacity-50">{t.create}</button>
     </form>
   );
