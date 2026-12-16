@@ -123,7 +123,7 @@ Throwaway owner and staff on the live site, after the merge deployed. The same c
 - Mismatched company/contact (company changed behind the form): new deal, edit deal, new quote and edit quote are each refused with the message and nothing is saved. An old mismatched deal still saves a title change. A contact with no company goes with any company.
 - API: `PATCH /api/v1/projects/:id` name+description 200, `internal: true` clears `company_id`, empty body 400, another organization's project 404, no token 401. Token expiry: Settings shows "expires: <date one year out>"; a token aged 366 days gets 401, a fresh one works. The cloud session's real token was created 2026-12-11, so it works until 2027-12-11.
 - English read-through of 15 pages: three wording nits (see section 6). Not checked on live: a staff user hitting the refusals; a quote created from a deal with an already mismatched pair; Portuguese pages beyond the NIF message.
-- Careful when testing the API from the cloud session: the proxy adds the real token on that host, so check that a throwaway token really returns the throwaway project before sending any PATCH.
+- Careful when testing the API from the cloud session: the cloud proxy may add the real token on that host (a header-less `curl` got 200), so check that a throwaway token really returns the throwaway project before sending any PATCH.
 
 ### Projects: Delete in the menu, no overview page (2026-12-14): all passed
 Throwaway owner and staff on the live site, after the merge deployed. The same checks were first commented on the PR while it was open.
