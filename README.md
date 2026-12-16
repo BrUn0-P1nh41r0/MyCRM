@@ -79,7 +79,7 @@ Open the app in Safari, tap Share, then "Add to Home Screen". It opens full scre
 
 ## Clients on Pipeline and Tasks
 
-Pipeline and Tasks have a client list on the left (on top on smaller screens). "All clients" shows everything; choosing a client shows only its deals or tasks, and on Pipeline the totals follow. A client is the deal's company, or the contact when the deal has no company; a task takes its client from its deal, else from its contact. Each task shows which deal it comes from. **My tasks** (linked from Tasks and from the overdue tile on Home) lists the open project tasks assigned to you and the overdue follow-ups. Company and deal pages list their projects.
+Pipeline and Tasks have a client list on the left (on top on smaller screens). "All clients" shows everything; choosing a client shows only its deals or tasks, and on Pipeline the totals follow. A client is the deal's company, or the contact when the deal has no company; a task takes its client from its deal, else from its contact. Tasks is a board with the same four columns as Projects (To do, In progress, In review, Done); a task opens in the same pop-up, with type, date and time, deal, contact, subtasks and comments. The Done column shows the 30 most recently finished. Each task shows which deal it comes from. Project tasks also have a start date, tags, and a history of changes shown with their comments. **My tasks** (linked from Tasks and from the overdue tile on Home) lists the open project tasks assigned to you and the overdue follow-ups. Company and deal pages list their projects.
 
 ## Projects (task boards)
 
@@ -98,7 +98,7 @@ The owner creates a token in **Settings → API access**, for one of the staff a
 | `POST /api/v1/projects` | `{name, description?, company_id?, deal_id?, internal?}` (`internal: true` cannot be combined with a company) |
 | `GET /api/v1/projects/:id` | Project with its tasks, subtasks and comments |
 | `PATCH /api/v1/projects/:id` | Any of the project fields; `internal: true` also clears the company |
-| `POST /api/v1/projects/:id/tasks` | `{title, description?, status?, priority?, due_date? (YYYY-MM-DD), assignee_id?}` |
+| `POST /api/v1/projects/:id/tasks` | `{title, description?, status?, priority?, start_date?, due_date? (YYYY-MM-DD), assignee_id?, tags? (array of strings)}` |
 | `PATCH /api/v1/tasks/:id` | Any of those fields (status: `todo`, `in_progress`, `in_review`, `done`; priority: `low`, `medium`, `high`, `urgent`) |
 | `POST /api/v1/tasks/:id/subtasks` | `{title}` |
 | `PATCH /api/v1/subtasks/:id` | `{done?, title?}` |
