@@ -60,3 +60,4 @@ __pycache__/
 .claude-flow/protector-mod/
 /ruvector.db
 /agentdb.rvf
+.claude-flow/policy/
