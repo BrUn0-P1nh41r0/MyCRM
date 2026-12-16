@@ -34,7 +34,9 @@ export function taskFields(b: Record<string, unknown>): Record<string, unknown> 
     description: (v) => nullable(v, (x) => str(x, 20000)),
     status: (v) => (STATUSES as readonly unknown[]).includes(v) ? v : undefined,
     priority: (v) => (PRIORITIES as readonly unknown[]).includes(v) ? v : undefined,
+    start_date: (v) => nullable(v, (x) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x)) ? x : undefined)),
     due_date: (v) => nullable(v, (x) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x)) ? x : undefined)),
+    tags: (v) => (Array.isArray(v) && v.length <= 20 && v.every((x) => typeof x === "string" && x.trim().length > 0 && x.length <= 40 && !x.includes(",")) ? v.map((x: string) => x.trim()) : undefined),
     assignee_id: (v) => nullable(v, (x) => (typeof x === "string" && UUID.test(x) ? x : undefined)),
   };
   for (const [k, rule] of Object.entries(rules)) {

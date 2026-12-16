@@ -67,6 +67,7 @@ const en = {
   moveUp: "Move up", moveDown: "Move down",
   myTasks: "My tasks", assignedToMe: "Assigned to me", overdueFollowUps: "Overdue follow-ups", nothingAssigned: "No open tasks assigned to you.",
   clients: "Clients", allClients: "All clients", noClient: "No client",
+  startDate: "Start date", clearStartDate: "Clear start date", startAfterDue: "The start date must be on or before the due date.", tagsPlaceholder: "Add tags, separated by commas", kindLabel: "Type", you: "You", someone: "Someone", actTitle: "Title",
   prevTask: "Previous task", nextTask: "Next task", add: "Add", filters: "Filters", any: "any", next7days: "Next 7 days", noDate: "No date", clearFilters: "Clear filters",
 } as const;
 
@@ -140,6 +141,7 @@ const ptPT: Dict = {
   moveUp: "Subir", moveDown: "Descer",
   myTasks: "As minhas tarefas", assignedToMe: "Atribuídas a mim", overdueFollowUps: "Seguimentos em atraso", nothingAssigned: "Não tem tarefas em aberto atribuídas.",
   clients: "Clientes", allClients: "Todos os clientes", noClient: "Sem cliente",
+  startDate: "Data de início", clearStartDate: "Limpar data de início", startAfterDue: "A data de início tem de ser anterior ou igual ao prazo.", tagsPlaceholder: "Adicionar etiquetas, separadas por vírgulas", kindLabel: "Tipo", you: "Você", someone: "Alguém", actTitle: "Título",
   prevTask: "Tarefa anterior", nextTask: "Tarefa seguinte", add: "Adicionar", filters: "Filtros", any: "todos", next7days: "Próximos 7 dias", noDate: "Sem data", clearFilters: "Limpar filtros",
 };
 

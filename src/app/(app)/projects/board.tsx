@@ -1,17 +1,20 @@
 "use client";
 
 import { fmtDate } from "@/lib/dates";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { NO_FILTERS, PRIORITIES, PRIORITY_DOT, STATUSES, STATUS_DOT, matchesFilters, type Priority, type Status } from "@/lib/projects";
-import { moveProjectTask } from "./actions";
+import { addComment, addSubtask, deleteComment, deleteProjectTask, deleteSubtask, moveProjectTask, setSubtaskDone, updateTaskField } from "./actions";
 import { TaskView, settleTaskEdits } from "./task-view";
 import { Submit } from "@/app/(app)/submit";
 
 export type Subtask = { id: string; title: string; done: boolean; created_at: string };
 export type Comment = { id: string; body: string; created_by: string | null; created_at: string };
+export type Activity = { id: string; field: string; value: string | null; created_by: string | null; created_at: string };
 export type PTask = {
   id: string; title: string; description: string | null; status: Status; priority: Priority; due_date: string | null; assignee_id: string | null;
-  project_subtasks?: Subtask[]; project_comments?: Comment[];
+  start_date?: string | null; tags?: string; // tags joined with ", "
+  kind?: string; due_time?: string | null; deal_id?: string | null; contact_id?: string | null; // sales tasks only
+  project_subtasks?: Subtask[]; project_comments?: Comment[]; project_task_activity?: Activity[];
 };
 export type Member = { id: string; label: string };
 type T = Record<string, string>;
@@ -43,6 +46,11 @@ export function ProjectBoard({ projectId, projectName, tasks, members, t, mayDel
   const [overId, setOverId] = useState<string | null>(null);
   const [filters, setFilters] = useState(NO_FILTERS);
   const lostError = useCallback(() => setError(true), []);
+  const actions = useMemo(() => ({
+    update: updateTaskField.bind(null, projectId), remove: deleteProjectTask.bind(null, projectId),
+    addSubtask: addSubtask.bind(null, projectId), setSubtaskDone: setSubtaskDone.bind(null, projectId), deleteSubtask: deleteSubtask.bind(null, projectId),
+    addComment: addComment.bind(null, projectId), deleteComment: deleteComment.bind(null, projectId),
+  }), [projectId]);
   useEffect(() => settleTaskEdits(tasks), [tasks]);
   const open = tasks.find((k) => k.id === openId);
   const who = (id: string | null) => members.find((m) => m.id === id)?.label;
@@ -103,10 +111,16 @@ export function ProjectBoard({ projectId, projectName, tasks, members, t, mayDel
                         <span className={`mt-1.5 size-2 shrink-0 rounded-full ${PRIORITY_DOT[k.priority]}`} title={t[`pr_${k.priority}`]} />
                         <span className={`min-w-0 font-medium [overflow-wrap:anywhere] ${status === "done" ? "text-zinc-500 line-through" : ""}`}>{k.title}</span>
                       </div>
-                      {(k.due_date || k.assignee_id || subs(k).length > 0 || coms(k).length > 0) && (
+                      {k.tags && (
+                        <div className="mt-1 flex flex-wrap gap-1 pl-4">
+                          {k.tags.split(", ").map((tag) => <span key={tag} className="rounded bg-accent/15 px-1.5 py-0.5 text-[11px] text-zinc-200 [overflow-wrap:anywhere]">{tag}</span>)}
+                        </div>
+                      )}
+                      {(k.start_date || k.due_date || k.assignee_id || subs(k).length > 0 || coms(k).length > 0) && (
                         <div className="mt-0.5 flex flex-wrap gap-x-2 pl-4 text-xs text-zinc-500">
                           {subs(k).length > 0 && <span>✓ {subs(k).filter((x) => x.done).length}/{subs(k).length}</span>}
                           {coms(k).length > 0 && <span>💬 {coms(k).length}</span>}
+                          {k.start_date && <span>{fmtDate(k.start_date)}{k.due_date ? " →" : ""}</span>}
                           {k.due_date && <span className={k.due_date < today && status !== "done" ? "text-red-600" : ""}>{fmtDate(k.due_date)}</span>}
                           {k.assignee_id && <span className="truncate">{who(k.assignee_id) ?? ""}</span>}
                         </div>
@@ -128,7 +142,7 @@ export function ProjectBoard({ projectId, projectName, tasks, members, t, mayDel
         })}
       </div>
       {open && (
-        <TaskView key={open.id} projectId={projectId} projectName={projectName} prevId={at > 0 ? order[at - 1] : undefined} nextId={at >= 0 ? order[at + 1] : undefined} onOpen={setOpenId} task={open} members={members} t={t} mayDelete={mayDelete} userId={userId}
+        <TaskView key={open.id} actions={actions} parent={projectName} prevId={at > 0 ? order[at - 1] : undefined} nextId={at >= 0 ? order[at + 1] : undefined} onOpen={setOpenId} task={open} members={members} t={t} mayDelete={mayDelete} userId={userId}
           onClose={() => setOpenId(null)} onStatus={(s) => move(open.id, s)} onLostError={lostError} />
       )}
     </>

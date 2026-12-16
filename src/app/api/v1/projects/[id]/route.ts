@@ -6,7 +6,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
   if (!isUuid(id)) return notFound();
   const { data } = await c.admin.from("projects")
-    .select("*,project_tasks(id,title,description,status,priority,due_date,assignee_id,created_at,project_subtasks(id,title,done),project_comments(id,body,created_by,created_at))")
+    .select("*,project_tasks(id,title,description,status,priority,start_date,due_date,assignee_id,tags,created_at,project_subtasks(id,title,done),project_comments(id,body,created_by,created_at))")
     .eq("id", id).eq("organization_id", c.org).maybeSingle();
   if (!data) return notFound();
   const { project_tasks, ...project } = data;
