@@ -83,6 +83,8 @@ Open the app in Safari, tap Share, then "Add to Home Screen". It opens full scre
 
 ## API for an assistant or script (`/api/v1`)
 
+A token expires one year after it is created (Settings → API access shows the date); create a new one then.
+
 The owner creates a token in **Settings → API access**, for one of the staff accounts (create a staff account for it first, for example "Claude"). The token is shown once; only its hash is stored. It acts as that staff user: it can create and edit, **never delete** (there are no delete endpoints), and it only ever sees your organization. Revoke it in the same place. Requests send `Authorization: Bearer <token>` and JSON; errors are `401` (bad token), `404` (not yours or not found), `400` (invalid fields).
 
 | Call | What it does |
