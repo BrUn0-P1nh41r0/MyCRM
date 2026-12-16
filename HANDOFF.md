@@ -93,6 +93,17 @@ MyCRM project board: nothing open from the old to-do list. Bruno rotated `TOKEN_
 
 Speed (fixed): measured on 2026-12-14 (see section 10). The database is not the main cost: calls take 17-122 ms (mostly 20-50), a page makes 3-8 of them (100-330 ms) against 350-750 ms of wall time, measured from the cloud sandbox. Slowest flow: create a quote, about 744 ms click to quote page. Cheap trims, each only 20-35 ms: Home and Tasks query `deals` twice; Tasks loads every contact and deal on each render; the 5 s auto-refresh costs 4-6 calls per refresh. The rest of the wait is network, rendering and the login proxy, which have not been measured. **Resolved:** after the Dublin region, the round-trip trims and the pending buttons, Bruno reported on 2026-12-14 that everything feels normal again, including creating a quote. The investigation is closed; the trims above are optional and not worth doing unless it gets slow again. `TIMING_LOGS` is set to `0` in Vercel (off); set it to `1` and redeploy to measure again.
 
+**Bruno's next request (2026-12-16): make the task pop-up look like ClickUp's task view.** Bruno shared a ClickUp screenshot and liked it. Eight cards are on the MyCRM project board (to do), each with the reference and the details; build them in this order, one PR each or the first three together:
+1. Two-column layout: title, properties, description and subtasks on the left; a comments/activity panel always visible on the right with the comment box fixed at the bottom; bigger pop-up (high).
+2. Big title and plain description edited in place, saved on blur or after a short pause, no Save button (high).
+3. Properties as label and value rows: Status (coloured pill), Assignees, Dates, Priority (flag), Tags, each opening a small picker on click; keep keyboard access and touch (high).
+4. Start date next to the due date: new migration `start_date` (check start <= due), in the Dates row, the card and the API (medium).
+5. Tags: migration, picker in the Tags row, tags on the card and in the API (medium).
+6. Activity lines in the comments panel ("You set priority to High, 19:09"): a log table written by the update actions and the API, shown with the comments; use `src/lib/dates.ts` (medium).
+7. Header bar with project / task, previous and next task arrows and a close button (low).
+8. Subtasks as a section under the description with "Add subtask" as a plain row, checkboxes and a count; checklist, attach file and dependencies are later ideas, not now (low).
+Keep the dark theme rules (the zinc scale is remapped, see section 4) and test on iPad and phone: the pop-up must still fit and not scroll sideways. Bruno's testing chat will check each PR live and move the cards.
+
 Suggested next (offered to Bruno, not yet chosen): the small fixes above in one PR; projects closer to ClickUp (filters by assignee/priority/due date, a "my tasks" page, overdue link on Home, more API endpoints); show a company's/deal's projects on its page; auto-refresh on Home/Calendar/Contacts/Quotes; hardening.
 
 Other known limits: drag and drop does not work on touch (use the dropdown and ↑ ↓); no offline mode; the home-screen app keeps its own login; position halving loses precision after ~50 moves into the same gap (noted in code).
