@@ -9,6 +9,7 @@ import { deleteDeal, updateDeal } from "../../actions";
 import { allRows } from "@/lib/paged";
 import { CompanyContact } from "../../company-contact";
 import { Submit } from "@/app/(app)/submit";
+import { LinkedProjects } from "../../linked-projects";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -46,6 +47,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
           ? <form action={createQuote}><input type="hidden" name="deal_id" value={id} /><Submit className="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{t.createQuote}</Submit></form>
           : <p className="text-sm text-zinc-500">{t.quoteNeedsCompany}</p>)}
       </section>
+      <LinkedProjects by="deal_id" id={id} />
       {mayDelete && <form action={deleteDeal.bind(null, id)}><Submit className="rounded border border-red-600 px-3 py-2 text-red-600">{t.delete}</Submit></form>}
     </div>
   );

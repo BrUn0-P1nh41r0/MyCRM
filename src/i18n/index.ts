@@ -65,6 +65,7 @@ const en = {
   internal: "Internal", internalProject: "Internal project (my own company, no client)",
   statusLabel: "Status", dates: "Due date", empty: "Empty", clearDate: "Clear date", close: "Close", addDescription: "Add a description", saving: "Saving…", saveFailed: "Could not save.", retry: "Try again",
   moveUp: "Move up", moveDown: "Move down",
+  myTasks: "My tasks", assignedToMe: "Assigned to me", overdueFollowUps: "Overdue follow-ups", nothingAssigned: "No open tasks assigned to you.",
   clients: "Clients", allClients: "All clients", noClient: "No client",
   prevTask: "Previous task", nextTask: "Next task", add: "Add", filters: "Filters", any: "any", next7days: "Next 7 days", noDate: "No date", clearFilters: "Clear filters",
 } as const;
@@ -137,6 +138,7 @@ const ptPT: Dict = {
   internal: "Interno", internalProject: "Projeto interno (a minha empresa, sem cliente)",
   statusLabel: "Estado", dates: "Prazo", empty: "Vazio", clearDate: "Limpar data", close: "Fechar", addDescription: "Adicionar uma descrição", saving: "A guardar…", saveFailed: "Não foi possível guardar.", retry: "Tentar de novo",
   moveUp: "Subir", moveDown: "Descer",
+  myTasks: "As minhas tarefas", assignedToMe: "Atribuídas a mim", overdueFollowUps: "Seguimentos em atraso", nothingAssigned: "Não tem tarefas em aberto atribuídas.",
   clients: "Clientes", allClients: "Todos os clientes", noClient: "Sem cliente",
   prevTask: "Tarefa anterior", nextTask: "Tarefa seguinte", add: "Adicionar", filters: "Filtros", any: "todos", next7days: "Próximos 7 dias", noDate: "Sem data", clearFilters: "Limpar filtros",
 };
