@@ -137,6 +137,18 @@ Rules for testing on live: read-only by default (GET pages, `GET /api/v1/*`). An
 
 Newest first. One block per PR, with the date, what was checked, what was not, and anything odd. Open PRs get a PR comment instead.
 
+### PR "API author, lighter refresh, owner-only subtasks", live check after the merge (2026-12-17): all passed (29 checks, 0 failures)
+
+Migration 0025 was run on live by the tester at Bruno's request, before the merge (dry run in a rolled-back transaction first). After the merge (deploy READY, main `b7445cb`) the tester used throwaway owner and staff accounts (`@test.invalid`) and a throwaway API token in a throwaway organization, all deleted afterwards. Real data checked after: 5 tasks, 26 project tasks, 1 real API token, 0 test users, test organization gone. Vercel runtime errors: none.
+- API: `PATCH /tasks/:id` with a token saves (200); `tags ["Web","web","x"]` is stored as `["Web","x"]`.
+- History: the API changes show the token's user (owner sees "You", staff sees the owner's email), never "Someone".
+- Tags field: "a, A, b" becomes "a, b" on blur, saved, still "a, b" after reload.
+- Comments: with 106 comments on one task, the pop-up shows the newest 100 (99 numbered ones plus the newest) and hides the oldest.
+- Subtasks: owner can add, tick and delete (Project and Tasks pop-ups, delete survives reload). Staff can add and tick but has no × (both pop-ups).
+- Staff opens Pipeline, Tasks, My tasks, Projects, a project and Home: all 200.
+- Not checked: the 50-line history cap (needs many edits on one task), `npm run test:db`, Safari or a real device, Portuguese text on the new screens, the real refresh load over time.
+- Note for the coding chat: section 2 still says 0025 is applied only after Bruno runs it; it is applied now (remove the bold note and list it with the others).
+
 ### PR "Clients on Pipeline and Tasks, task boards, My tasks", live check after the merge (2026-12-17): all passed (90 checks, 0 failures)
 Merged and deployed (commit status success, `x-vercel-id` of `/login` has `dub1`), migrations 0022, 0023 and 0024 all applied on live. Tested on the live site with a throwaway owner and a throwaway staff user in their own organization (made-up data), in Chrome; Vercel shows no runtime errors in the 1 h of testing. All cleaned up afterwards (0 test users, throwaway organization gone; real data intact: 5 tasks, 22 project tasks, the MyCRM project, 1 API token).
 - Pipeline: client list (All clients 4); picking Padaria shows its 2 deals (its own plus the contact-only one, so the old Pipeline/Tasks mismatch is fixed on live) and the top numbers follow; All clients brings everything back.
