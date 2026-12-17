@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { PRIORITIES, STATUSES, taskPatch } from "@/lib/projects";
+import { PRIORITIES, STATUSES, splitTags, taskPatch } from "@/lib/projects";
 import { createClient } from "@/lib/supabase/server";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
@@ -47,7 +47,8 @@ export async function createProjectTask(projectId: string, f: FormData) {
 export async function updateTaskField(projectId: string, id: string, field: string, value: string) {
   const patch = taskPatch(field, value);
   if (!patch) return { error: true };
-  const { data, error } = await (await createClient()).from("project_tasks").update(patch).eq("id", id).select("id").maybeSingle();
+  const row = field === "tags" ? { tags: splitTags(value) } : patch;
+  const { data, error } = await (await createClient()).from("project_tasks").update(row).eq("id", id).select("id").maybeSingle();
   revalidatePath(`/projects/${projectId}`);
   return { error: !!error || !data };
 }

@@ -84,7 +84,7 @@ def sql_as(user):
 HELPERS = """create function pg_temp.affected(stmt text) returns int language plpgsql as $f$
 declare n int; begin execute stmt; get diagnostics n = row_count; return n; exception when others then return -1; end $f$;
 """
-TABLES = "'companies','contacts','tags','contact_tags','interactions','deals','tasks','projects','project_tasks','project_subtasks','project_comments','quotes','quote_items','email_templates','automations'"
+TABLES = "'companies','contacts','tags','contact_tags','interactions','deals','tasks','task_subtasks','task_comments','projects','project_tasks','project_subtasks','project_comments','project_task_activity','quotes','quote_items','email_templates','automations'"
 
 # One entry per scenario. <<AS_A>>, <<AS_B>>, <<AS_M>> switch user; <<ORG_A>>, <<ORG_B>> are organization ids.
 # A and B own separate organizations, M is a member (staff) of A's. The block ends in `raise exception 'SCENARIO_OK'` (rolls back).

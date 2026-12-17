@@ -48,3 +48,45 @@ test("someone else's change wins, and a failed edit is forgotten", () => {
   dropEdit(edits, "description", "newer");
   assert.equal(edits.size, 0);
 });
+
+test("board filters combine assignee, priority and due date", async () => {
+  const { matchesFilters, NO_FILTERS } = await import("./projects.ts");
+  const k = { assignee_id: "u1", priority: "high", due_date: "2030-01-10", status: "todo" };
+  const m = (f: object, task: object = {}, today = "2030-01-10") => matchesFilters({ ...k, ...task }, { ...NO_FILTERS, ...f }, today);
+  assert.ok(m({}));
+  assert.ok(m({ assignee: "u1", priority: "high" }));
+  assert.ok(!m({ assignee: "u2" }));
+  assert.ok(m({ assignee: "none" }, { assignee_id: null }));
+  assert.ok(!m({ priority: "low" }));
+  assert.ok(!m({ due: "overdue" }));
+  assert.ok(m({ due: "overdue" }, {}, "2030-01-11"));
+  assert.ok(!m({ due: "overdue" }, { status: "done" }, "2030-01-11"));
+  assert.ok(m({ due: "week" }, {}, "2030-01-04"));
+  assert.ok(!m({ due: "week" }, {}, "2030-01-03"));
+  assert.ok(!m({ due: "week" }, {}, "2030-01-11"));
+  assert.ok(m({ due: "none" }, { due_date: null }));
+  assert.ok(!m({ due: "none" }));
+});
+
+test("start date and tags are checked; tags are trimmed and deduplicated", async () => {
+  const { taskPatch, splitTags } = await import("./projects.ts");
+  assert.deepEqual(taskPatch("start_date", "2030-01-02"), { start_date: "2030-01-02" });
+  assert.deepEqual(taskPatch("start_date", ""), { start_date: null });
+  assert.equal(taskPatch("start_date", "soon"), null);
+  assert.deepEqual(splitTags(" web, Urgent ,web,, urgent"), ["web", "Urgent"]);
+  assert.deepEqual(taskPatch("tags", "a,  b"), { tags: "a, b" });
+  assert.deepEqual(taskPatch("tags", ""), { tags: "" });
+  assert.equal(taskPatch("tags", "x".repeat(41)), null);
+});
+
+test("a sales task keeps its date and only takes its own fields", async () => {
+  const { salesPatch } = await import("./projects.ts");
+  assert.equal(salesPatch("due_date", ""), null);
+  assert.deepEqual(salesPatch("due_time", "09:30"), { due_time: "09:30" });
+  assert.equal(salesPatch("due_time", "25:00"), null);
+  assert.deepEqual(salesPatch("kind", "call"), { kind: "call" });
+  assert.equal(salesPatch("assignee_id", ""), null);
+  assert.equal(salesPatch("organization_id", "x"), null);
+  assert.deepEqual(salesPatch("deal_id", ""), { deal_id: null });
+  assert.equal(salesPatch("contact_id", "nope"), null);
+});

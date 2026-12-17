@@ -2,12 +2,22 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { fmtDate, fmtDateTime } from "@/lib/dates";
-import { PRIORITIES, STATUSES, applyEdits, dropEdit, noteEdit, settleEdits, type Priority, type Status, type TaskEdits } from "@/lib/projects";
-import { addComment, addSubtask, deleteComment, deleteProjectTask, deleteSubtask, setSubtaskDone, updateTaskField } from "./actions";
-import type { Member, PTask } from "./board";
+import { KINDS, PRIORITIES, STATUSES, applyEdits, dropEdit, noteEdit, salesPatch, settleEdits, taskPatch, type Patch, type Priority, type Status, type TaskEdits } from "@/lib/projects";
+import type { Activity, Comment, Member, PTask } from "./board";
 import { Submit } from "@/app/(app)/submit";
 
 type T = Record<string, string>;
+// What the pop-up does to the database. Projects and Tasks pass their own.
+export type TaskActions = {
+  update: (id: string, field: string, value: string) => Promise<{ error: boolean }>;
+  remove: (id: string) => Promise<void>;
+  addSubtask: (taskId: string, f: FormData) => Promise<void>;
+  setSubtaskDone: (id: string, done: boolean) => Promise<void>;
+  deleteSubtask: (id: string) => Promise<void>;
+  addComment: (taskId: string, f: FormData) => Promise<void>;
+  deleteComment: (id: string) => Promise<void>;
+};
+type Opt = { id: string; label: string };
 type SaveState = "idle" | "saving" | "saved" | "error";
 
 const STATUS_PILL: Record<Status, string> = {
@@ -28,7 +38,7 @@ export function settleTaskEdits(tasks: PTask[]) {
 }
 
 // Saves edited fields one request at a time, always with the latest value. A failed value is kept and sent again on the next try.
-function useSaver(projectId: string, task: PTask, onLostError: () => void) {
+function useSaver(update: TaskActions["update"], check: Patch, task: PTask, onLostError: () => void) {
   const taskId = task.id;
   const [state, setState] = useState<SaveState>("idle");
   const pending = useRef(new Map<string, string>());
@@ -44,17 +54,17 @@ function useSaver(projectId: string, task: PTask, onLostError: () => void) {
       const [name, value] = pending.current.entries().next().value!;
       pending.current.delete(name);
       let ok = false;
-      try { ok = !(await updateTaskField(projectId, taskId, name, value)).error; } catch {}
+      try { ok = !(await update(taskId, name, value)).error; } catch {}
       if (ok) failed.delete(name); else failed.set(name, value);
     }
     failed.forEach((value, name) => pending.current.set(name, value));
     running.current = false;
     setState(failed.size ? "error" : "saved");
     if (failed.size && !mounted.current) {
-      failed.forEach((value, name) => { const edits = unsettled.get(taskId); if (edits) dropEdit(edits, name, value); });
+      failed.forEach((value, name) => { const edits = unsettled.get(taskId); if (edits) dropEdit(edits, name, value, check); });
       onLostError();
     }
-  }, [projectId, taskId, onLostError]);
+  }, [update, check, taskId, onLostError]);
 
   // Closing the pop-up (Esc, X, click outside) removes it without a blur, so whatever is still unsent goes now.
   useEffect(() => {
@@ -65,7 +75,7 @@ function useSaver(projectId: string, task: PTask, onLostError: () => void) {
   const set = (name: string, value: string) => {
     let edits = unsettled.get(taskId);
     if (!edits) unsettled.set(taskId, (edits = new Map()));
-    noteEdit(edits, task, name, value);
+    noteEdit(edits, task, name, value, check);
     pending.current.set(name, value);
   };
   return { state, set, flush };
@@ -86,10 +96,31 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+// A date in European format; the native picker lies invisible on top of it, and becomes visible for keyboard users.
+function DateField({ value, label, t, clearLabel, onChange }: { value: string; label: string; t: T; clearLabel?: string; onChange: (v: string) => void }) {
+  return (
+    <div className="flex items-center gap-1">
+      <div className="min-w-0 flex-1">
+        <Row label={label}>
+          <span className="relative block rounded-md border border-transparent px-2 py-1.5 hover:border-zinc-700">
+            <span className={value ? "" : "text-zinc-500"}>{value ? fmtDate(value) : t.empty}</span>
+            <input type="date" value={value} aria-label={label}
+              onClick={(e) => { try { e.currentTarget.showPicker(); } catch {} }}
+              onChange={(e) => onChange(e.target.value)}
+              className="absolute inset-0 w-full cursor-pointer rounded-md bg-zinc-950 px-2 opacity-0 focus-visible:opacity-100" />
+          </span>
+        </Row>
+      </div>
+      {value && clearLabel && <button type="button" aria-label={clearLabel} onClick={() => onChange("")} className="grid size-9 place-items-center rounded-md text-zinc-500 hover:bg-zinc-800">×</button>}
+    </div>
+  );
+}
+
 // Render with key={task.id}: the fields are uncontrolled, so a refresh of the page never overwrites what is being typed.
-export function TaskView({ projectId, task, members, t, mayDelete, userId, onClose, onStatus, onLostError }: {
-  projectId: string; task: PTask; members: Member[]; t: T; mayDelete: boolean; userId: string;
-  onClose: () => void; onStatus: (s: Status) => void; onLostError: () => void;
+// With `sales` it is a task from the Tasks page: kind, time, deal and contact instead of assignee, start date and tags.
+export function TaskView({ actions, parent, sales, task, members, t, mayDelete, userId, prevId, nextId, onOpen, onClose, onStatus, onLostError }: {
+  actions: TaskActions; parent: string; sales?: { deals: Opt[]; contacts: Opt[] }; task: PTask; members: Member[]; t: T; mayDelete: boolean; userId: string;
+  prevId?: string; nextId?: string; onOpen: (id: string) => void; onClose: () => void; onStatus: (s: Status) => void; onLostError: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLTextAreaElement>(null);
@@ -98,8 +129,10 @@ export function TaskView({ projectId, task, members, t, mayDelete, userId, onClo
   const lastTitle = useRef(initial.title);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [due, setDue] = useState(initial.due_date ?? "");
+  const [startDate, setStartDate] = useState(initial.start_date ?? "");
+  const [dateError, setDateError] = useState(false);
   const [priority, setPriority] = useState(initial.priority);
-  const { state, set, flush } = useSaver(projectId, task, onLostError);
+  const { state, set, flush } = useSaver(actions.update, sales ? salesPatch : taskPatch, task, onLostError);
 
   useLayoutEffect(() => {
     dialog.current?.showModal();
@@ -109,17 +142,32 @@ export function TaskView({ projectId, task, members, t, mayDelete, userId, onClo
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const saveNow = (name: string, value: string) => { set(name, value); void flush(); };
+  function changeDate(name: "start_date" | "due_date", v: string) {
+    if (v && !/^20\d\d-/.test(v)) { (name === "due_date" ? setDue : setStartDate)(v); return; } // a year still being typed
+    if (!v && name === "due_date" && sales) return; // a sales task always has a date
+    const [from, to] = name === "start_date" ? [v, due] : [startDate, v];
+    if (from && to && from > to) { setDateError(true); return; }
+    setDateError(false);
+    (name === "due_date" ? setDue : setStartDate)(v);
+    saveNow(name, v);
+  }
+  const select = `${field} cursor-pointer appearance-none truncate px-2 py-1.5`;
 
   return (
     <dialog ref={dialog} onClose={onClose} onClick={(e) => { if (e.target === dialog.current) onClose(); }} aria-label={task.title}
       className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-zinc-950 p-0 text-zinc-100 backdrop:bg-black/50 backdrop:backdrop-blur-[2px] sm:m-auto sm:h-[min(52rem,92dvh)] sm:w-[min(76rem,calc(100vw-2rem))] sm:rounded-xl sm:border sm:border-zinc-800">
       <div className="flex h-full flex-col">
         <div className="flex items-center gap-3 border-b border-zinc-800 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-          <span role="status" className="min-w-0 flex-1 text-xs text-zinc-500">
+          <span className="min-w-0 truncate text-sm text-zinc-400">{parent} <span aria-hidden className="text-zinc-500">/</span> <span className="text-zinc-100">{task.title}</span></span>
+          <span role="status" className="min-w-0 flex-1 text-right text-xs text-zinc-500">
             {state === "saving" && t.saving}
             {state === "saved" && t.saved}
             {state === "error" && <span className="text-red-600">{t.saveFailed} <button type="button" onClick={() => void flush()} className="underline">{t.retry}</button></span>}
           </span>
+          <div className="flex shrink-0">
+            <button type="button" aria-label={t.prevTask} title={t.prevTask} disabled={!prevId} onClick={() => prevId && onOpen(prevId)} className="grid size-9 place-items-center rounded-md text-zinc-400 hover:bg-zinc-800 disabled:opacity-30">↑</button>
+            <button type="button" aria-label={t.nextTask} title={t.nextTask} disabled={!nextId} onClick={() => nextId && onOpen(nextId)} className="grid size-9 place-items-center rounded-md text-zinc-400 hover:bg-zinc-800 disabled:opacity-30">↓</button>
+          </div>
           <button type="button" aria-label={t.close} onClick={onClose} className="grid size-9 place-items-center rounded-md text-zinc-400 hover:bg-zinc-800">✕</button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:overflow-hidden lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -141,27 +189,43 @@ export function TaskView({ projectId, task, members, t, mayDelete, userId, onClo
                   {STATUSES.map((s) => <option key={s} value={s} className="bg-zinc-900 text-zinc-100">{t[`ps_${s}`]}</option>)}
                 </select>
               </Row>
-              <Row label={t.assignee}>
-                <select defaultValue={initial.assignee_id ?? ""} onChange={(e) => saveNow("assignee_id", e.target.value)} className={`${field} cursor-pointer appearance-none truncate px-2 py-1.5`}>
-                  <option value="" className="bg-zinc-900">{t.unassigned}</option>
-                  {members.map((m) => <option key={m.id} value={m.id} className="bg-zinc-900">{m.label}</option>)}
-                </select>
-              </Row>
-              <div className="flex items-center gap-1">
-                <div className="min-w-0 flex-1">
-                  <Row label={t.dates}>
-                    {/* The date shows in European format; the native picker lies invisible on top of it, and becomes visible for keyboard users. */}
-                    <span className="relative block rounded-md border border-transparent px-2 py-1.5 hover:border-zinc-700">
-                      <span className={due ? "" : "text-zinc-500"}>{due ? fmtDate(due) : t.empty}</span>
-                      <input type="date" value={due} aria-label={t.dueDate}
-                        onClick={(e) => { try { e.currentTarget.showPicker(); } catch {} }}
-                        onChange={(e) => { const v = e.target.value; setDue(v); if (!v || /^20\d\d-/.test(v)) saveNow("due_date", v); }}
-                        className="absolute inset-0 w-full cursor-pointer rounded-md bg-zinc-950 px-2 opacity-0 focus-visible:opacity-100" />
-                    </span>
+              {sales ? (
+                <>
+                  <Row label={t.kindLabel}>
+                    <select defaultValue={initial.kind} onChange={(e) => saveNow("kind", e.target.value)} className={select}>
+                      {KINDS.map((k) => <option key={k} value={k} className="bg-zinc-900">{t[k]}</option>)}
+                    </select>
                   </Row>
-                </div>
-                {due && <button type="button" aria-label={t.clearDate} onClick={() => { setDue(""); saveNow("due_date", ""); }} className="grid size-9 place-items-center rounded-md text-zinc-500 hover:bg-zinc-800">×</button>}
-              </div>
+                  <DateField value={due} label={t.dates} t={t} onChange={(v) => changeDate("due_date", v)} />
+                  <Row label={t.dueTime}>
+                    <input type="time" defaultValue={initial.due_time ?? ""} onChange={(e) => saveNow("due_time", e.target.value)} className={`${field} px-2 py-1.5`} />
+                  </Row>
+                  <Row label={t.deal}>
+                    <select defaultValue={initial.deal_id ?? ""} onChange={(e) => saveNow("deal_id", e.target.value)} className={select}>
+                      <option value="" className="bg-zinc-900">{t.empty}</option>
+                      {sales.deals.map((d) => <option key={d.id} value={d.id} className="bg-zinc-900">{d.label}</option>)}
+                    </select>
+                  </Row>
+                  <Row label={t.contact}>
+                    <select defaultValue={initial.contact_id ?? ""} onChange={(e) => saveNow("contact_id", e.target.value)} className={select}>
+                      <option value="" className="bg-zinc-900">{t.empty}</option>
+                      {sales.contacts.map((c) => <option key={c.id} value={c.id} className="bg-zinc-900">{c.label}</option>)}
+                    </select>
+                  </Row>
+                </>
+              ) : (
+                <>
+                  <Row label={t.assignee}>
+                    <select defaultValue={initial.assignee_id ?? ""} onChange={(e) => saveNow("assignee_id", e.target.value)} className={select}>
+                      <option value="" className="bg-zinc-900">{t.unassigned}</option>
+                      {members.map((m) => <option key={m.id} value={m.id} className="bg-zinc-900">{m.label}</option>)}
+                    </select>
+                  </Row>
+                  <DateField value={startDate} label={t.startDate} t={t} clearLabel={t.clearStartDate} onChange={(v) => changeDate("start_date", v)} />
+                  <DateField value={due} label={t.dates} t={t} clearLabel={t.clearDate} onChange={(v) => changeDate("due_date", v)} />
+                  {dateError && <p role="alert" className="px-2 text-xs text-red-600">{t.startAfterDue}</p>}
+                </>
+              )}
               <Row label={t.priority}>
                 <span className="flex items-center gap-1">
                   <svg aria-hidden viewBox="0 0 16 16" className={`ml-2 size-4 shrink-0 fill-current ${FLAG[priority]}`}><path d="M3 1h1.5v1H13l-2 3.5 2 3.5H4.5v6H3z" /></svg>
@@ -170,6 +234,14 @@ export function TaskView({ projectId, task, members, t, mayDelete, userId, onClo
                   </select>
                 </span>
               </Row>
+              {!sales && (
+                <Row label={t.tags}>
+                  <input defaultValue={initial.tags} placeholder={t.tagsPlaceholder} maxLength={900}
+                    onInput={(e) => set("tags", e.currentTarget.value)} onBlur={() => void flush()}
+                    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                    className={`${field} min-w-0 px-2 py-1.5`} />
+                </Row>
+              )}
             </div>
             <textarea ref={description} rows={4} maxLength={20000} defaultValue={initial.description ?? ""} placeholder={t.addDescription} aria-label={t.description}
               onInput={(e) => {
@@ -180,56 +252,73 @@ export function TaskView({ projectId, task, members, t, mayDelete, userId, onClo
               }}
               onBlur={() => void flush()}
               className={`${field} -mx-2 min-h-28 resize-none overflow-hidden px-2 py-2 text-sm leading-relaxed`} />
-            <Subtasks projectId={projectId} task={task} t={t} />
-            {mayDelete && <form action={async () => { onClose(); await deleteProjectTask(projectId, task.id); }}><Submit className="text-xs text-red-600 hover:underline">{t.delete}</Submit></form>}
+            <Subtasks actions={actions} task={task} t={t} />
+            {mayDelete && <form action={async () => { onClose(); await actions.remove(task.id); }}><Submit className="text-xs text-red-600 hover:underline">{t.delete}</Submit></form>}
           </div>
-          <Comments projectId={projectId} task={task} members={members} t={t} mayDelete={mayDelete} userId={userId} />
+          <Comments actions={actions} task={task} members={members} t={t} mayDelete={mayDelete} userId={userId} />
         </div>
       </div>
     </dialog>
   );
 }
 
-function Subtasks({ projectId, task, t }: { projectId: string; task: PTask; t: T }) {
+function Subtasks({ actions, task, t }: { actions: TaskActions; task: PTask; t: T }) {
   const [, start] = useTransition();
   const subs = [...(task.project_subtasks ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
   return (
     <div className="flex flex-col gap-1.5 border-t border-zinc-800 pt-4">
-      <h3 className="text-xs font-semibold text-zinc-400">{t.subtasks}</h3>
+      <h3 className="flex items-center gap-2 text-xs font-semibold text-zinc-400">{t.subtasks}{subs.length > 0 && <span className="font-normal text-zinc-500">{subs.filter((s) => s.done).length}/{subs.length}</span>}</h3>
       {subs.map((s) => (
-        <div key={s.id} className="flex items-center gap-2 text-sm">
-          <input type="checkbox" defaultChecked={s.done} aria-label={s.title} onChange={(e) => start(() => setSubtaskDone(projectId, s.id, e.target.checked))} className="size-4 accent-[#5560e8]" />
+        <div key={s.id} className="group flex min-h-9 items-center gap-2 rounded-md px-2 text-sm hover:bg-zinc-900">
+          <input type="checkbox" defaultChecked={s.done} aria-label={s.title} onChange={(e) => start(() => actions.setSubtaskDone(s.id, e.target.checked))} className="size-4 accent-[#5560e8]" />
           <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${s.done ? "text-zinc-500 line-through" : ""}`}>{s.title}</span>
-          <button type="button" aria-label={t.delete} onClick={() => start(() => deleteSubtask(projectId, s.id))} className="px-2 py-1 text-red-600">×</button>
+          <button type="button" aria-label={t.delete} onClick={() => start(() => actions.deleteSubtask(s.id))} className="rounded px-2 py-1 text-zinc-500 opacity-0 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">×</button>
         </div>
       ))}
-      <form action={addSubtask.bind(null, projectId, task.id)} className="flex gap-2">
-        <input name="title" required placeholder={t.addSubtask} aria-label={t.addSubtask} className={`${box} min-w-0 flex-1 py-1.5 text-sm`} />
-        <Submit className="rounded border px-3 py-1.5">+</Submit>
+      <form action={actions.addSubtask.bind(null, task.id)} className="flex items-center gap-2 rounded-md px-2 hover:bg-zinc-900 focus-within:bg-zinc-900">
+        <span aria-hidden className="w-4 text-center text-zinc-500">+</span>
+        <input name="title" required placeholder={t.addSubtask} aria-label={t.addSubtask} className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent py-1.5 text-sm" />
+        <Submit className="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-white">{t.add}</Submit>
       </form>
     </div>
   );
 }
 
+function activityText(a: Activity, t: T, members: Member[], userId: string) {
+  const who = a.created_by === userId ? t.you : members.find((m) => m.id === a.created_by)?.label ?? t.someone;
+  const label: T = { title: t.actTitle, status: t.statusLabel, priority: t.priority, start_date: t.startDate, due_date: t.dates, assignee_id: t.assignee, tags: t.tags };
+  let value = a.value;
+  if (value && a.field === "status") value = t[`ps_${value}`] ?? value;
+  else if (value && a.field === "priority") value = t[`pr_${value}`] ?? value;
+  else if (value && (a.field === "start_date" || a.field === "due_date")) value = fmtDate(value);
+  else if (value && a.field === "assignee_id") value = members.find((m) => m.id === value)?.label ?? t.someone;
+  return `${who} · ${label[a.field] ?? a.field}: ${value ?? t.empty}`;
+}
+
 // On wide screens: its own column, the list scrolls and the comment box stays at the bottom. On a phone it simply follows the task.
-function Comments({ projectId, task, members, t, mayDelete, userId }: { projectId: string; task: PTask; members: Member[]; t: T; mayDelete: boolean; userId: string }) {
+function Comments({ actions, task, members, t, mayDelete, userId }: { actions: TaskActions; task: PTask; members: Member[]; t: T; mayDelete: boolean; userId: string }) {
   const [, start] = useTransition();
-  const coms = [...(task.project_comments ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const items = [
+    ...(task.project_comments ?? []).map((c) => ({ at: c.created_at, comment: c as Comment, activity: null })),
+    ...(task.project_task_activity ?? []).map((a) => ({ at: a.created_at, comment: null, activity: a })),
+  ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   return (
     <aside className="flex min-w-0 flex-col border-t border-zinc-800 bg-zinc-900/40 md:min-h-0 md:border-l md:border-t-0">
       <h3 className="px-4 pt-4 text-xs font-semibold text-zinc-400">{t.comments}</h3>
       <div className="flex flex-col gap-2 p-4 md:min-h-0 md:flex-1 md:overflow-y-auto">
-        {coms.map((c) => (
+        {items.map(({ comment: c, activity: a }) => c ? (
           <div key={c.id} className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-2 text-sm">
             <div className="flex items-center gap-2 text-xs text-zinc-500">
               <span className="min-w-0 truncate">{members.find((m) => m.id === c.created_by)?.label ?? "—"} · {fmtDateTime(c.created_at)}</span>
-              {(mayDelete || c.created_by === userId) && <button type="button" aria-label={t.delete} onClick={() => start(() => deleteComment(projectId, c.id))} className="ml-auto px-1 text-red-600">×</button>}
+              {(mayDelete || c.created_by === userId) && <button type="button" aria-label={t.delete} onClick={() => start(() => actions.deleteComment(c.id))} className="ml-auto px-1 text-red-600">×</button>}
             </div>
             <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{c.body}</p>
           </div>
+        ) : a && (
+          <p key={a.id} data-activity className="px-2.5 text-xs text-zinc-500 [overflow-wrap:anywhere]">{activityText(a, t, members, userId)} · {fmtDateTime(a.created_at)}</p>
         ))}
       </div>
-      <form action={addComment.bind(null, projectId, task.id)} className="flex flex-col gap-2 border-t border-zinc-800 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <form action={actions.addComment.bind(null, task.id)} className="flex flex-col gap-2 border-t border-zinc-800 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <textarea name="body" required rows={2} placeholder={t.addComment} aria-label={t.addComment} className={`${box} text-sm`} />
         <Submit className="self-end rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-hover">{t.addComment}</Submit>
       </form>

@@ -5,6 +5,7 @@ import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { deleteCompany } from "../../actions";
 import { Submit } from "@/app/(app)/submit";
+import { LinkedProjects } from "../../linked-projects";
 
 export default async function CompanyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,6 +24,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
           <li key={k.id} className="py-2"><Link href={`/contacts/${k.id}`}>{k.full_name}</Link> <span className="text-sm text-zinc-500">{k.email}</span></li>
         )) : <li className="py-2 text-zinc-500">{t.noResults}</li>}
       </ul>
+      <LinkedProjects by="company_id" id={id} />
       {mayDelete && <form action={deleteCompany.bind(null, id)}><Submit className="rounded border border-red-600 px-3 py-2 text-red-600">{t.delete}</Submit></form>}
     </div>
   );

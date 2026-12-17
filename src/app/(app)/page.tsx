@@ -39,7 +39,7 @@ export default async function Home() {
         <Tile label={t.mrr} value={money(r.mrr)} note={`${t.arr}: ${money(r.arr)}`} />
         <Tile label={t.openPipelineOnce} value={money(r.pipeline.openOnce)} note={`${t.weightedForecast}: ${money(r.pipeline.weightedOnce)}`} />
         <Tile label={t.wonThisMonth} value={money(r.wonThisMonth.once)} note={`${r.wonThisMonth.count} · +${money(r.wonThisMonth.monthly)}${t.perMonth}`} />
-        <Tile label={t.overdueTasks} value={String(overdue ?? 0)} />
+        <Tile label={t.overdueTasks} value={String(overdue ?? 0)} href="/my-tasks" />
       </div>
       <div className="grid gap-6 lg:grid-cols-5">
         <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 lg:col-span-3">

@@ -18,10 +18,11 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const { data: p } = await supabase.from("projects").select("id,organization_id,name,internal").eq("id", id).maybeSingle();
   if (!p) notFound();
   const { data: { user } } = await supabase.auth.getUser();
-  const [tasks, mayDelete] = await Promise.all([
-    allRows<PTask>((a, b) => supabase.from("project_tasks").select("id,title,description,status,priority,due_date,assignee_id,project_subtasks(id,title,done,created_at),project_comments(id,body,created_by,created_at)").eq("project_id", id).order("position").order("id").range(a, b)),
+  const [rows, mayDelete] = await Promise.all([
+    allRows((a, b) => supabase.from("project_tasks").select("id,title,description,status,priority,start_date,due_date,assignee_id,tags,project_subtasks(id,title,done,created_at),project_comments(id,body,created_by,created_at),project_task_activity(id,field,value,created_by,created_at)").eq("project_id", id).order("position").order("id").range(a, b)),
     canDelete(supabase),
   ]);
+  const tasks = rows.map((k) => ({ ...k, tags: ((k.tags ?? []) as string[]).join(", ") })) as unknown as PTask[];
   // Staff can't read other members' rows, so team names come from the server-side admin client, limited to this project's organization.
   let members: Member[] = [];
   if (adminConfigured()) {
@@ -41,7 +42,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         </Modal>
       </div>
       {error && <p role="alert" className="text-red-600">{t.projectError}</p>}
-      <ProjectBoard projectId={id} tasks={tasks} members={members} t={tr} mayDelete={mayDelete} userId={user?.id ?? ""} />
+      <ProjectBoard projectId={id} projectName={p.name} tasks={tasks} members={members} t={tr} mayDelete={mayDelete} userId={user?.id ?? ""} />
     </div>
   );
 }
