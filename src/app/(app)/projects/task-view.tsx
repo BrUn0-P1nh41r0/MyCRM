@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { fmtDate, fmtDateTime } from "@/lib/dates";
-import { KINDS, PRIORITIES, STATUSES, applyEdits, dropEdit, noteEdit, salesPatch, settleEdits, taskPatch, type Patch, type Priority, type Status, type TaskEdits } from "@/lib/projects";
+import { KINDS, PRIORITIES, STATUSES, applyEdits, dropEdit, noteEdit, salesPatch, settleEdits, splitTags, taskPatch, type Patch, type Priority, type Status, type TaskEdits } from "@/lib/projects";
 import type { Activity, Comment, Member, PTask } from "./board";
 import { Submit } from "@/app/(app)/submit";
 
@@ -237,7 +237,7 @@ export function TaskView({ actions, parent, sales, task, members, t, mayDelete, 
               {!sales && (
                 <Row label={t.tags}>
                   <input defaultValue={initial.tags} placeholder={t.tagsPlaceholder} maxLength={900}
-                    onInput={(e) => set("tags", e.currentTarget.value)} onBlur={() => void flush()}
+                    onInput={(e) => set("tags", e.currentTarget.value)} onBlur={(e) => { e.currentTarget.value = splitTags(e.currentTarget.value).join(", "); void flush(); }}
                     onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
                     className={`${field} min-w-0 px-2 py-1.5`} />
                 </Row>
@@ -252,7 +252,7 @@ export function TaskView({ actions, parent, sales, task, members, t, mayDelete, 
               }}
               onBlur={() => void flush()}
               className={`${field} -mx-2 min-h-28 resize-none overflow-hidden px-2 py-2 text-sm leading-relaxed`} />
-            <Subtasks actions={actions} task={task} t={t} />
+            <Subtasks actions={actions} task={task} t={t} mayDelete={mayDelete} />
             {mayDelete && <form action={async () => { onClose(); await actions.remove(task.id); }}><Submit className="text-xs text-red-600 hover:underline">{t.delete}</Submit></form>}
           </div>
           <Comments actions={actions} task={task} members={members} t={t} mayDelete={mayDelete} userId={userId} />
@@ -262,7 +262,7 @@ export function TaskView({ actions, parent, sales, task, members, t, mayDelete, 
   );
 }
 
-function Subtasks({ actions, task, t }: { actions: TaskActions; task: PTask; t: T }) {
+function Subtasks({ actions, task, t, mayDelete }: { actions: TaskActions; task: PTask; t: T; mayDelete: boolean }) {
   const [, start] = useTransition();
   const subs = [...(task.project_subtasks ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
   return (
@@ -272,7 +272,7 @@ function Subtasks({ actions, task, t }: { actions: TaskActions; task: PTask; t: 
         <div key={s.id} className="group flex min-h-9 items-center gap-2 rounded-md px-2 text-sm hover:bg-zinc-900">
           <input type="checkbox" defaultChecked={s.done} aria-label={s.title} onChange={(e) => start(() => actions.setSubtaskDone(s.id, e.target.checked))} className="size-4 accent-[#5560e8]" />
           <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${s.done ? "text-zinc-500 line-through" : ""}`}>{s.title}</span>
-          <button type="button" aria-label={t.delete} onClick={() => start(() => actions.deleteSubtask(s.id))} className="rounded px-2 py-1 text-zinc-500 opacity-0 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">×</button>
+          {mayDelete && <button type="button" aria-label={t.delete} onClick={() => start(() => actions.deleteSubtask(s.id))} className="rounded px-2 py-1 text-zinc-500 opacity-0 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">×</button>}
         </div>
       ))}
       <form action={actions.addSubtask.bind(null, task.id)} className="flex items-center gap-2 rounded-md px-2 hover:bg-zinc-900 focus-within:bg-zinc-900">

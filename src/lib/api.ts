@@ -1,5 +1,5 @@
 import { hashToken, tokenExpiry } from "./api-token";
-import { PRIORITIES, STATUSES } from "./projects";
+import { PRIORITIES, STATUSES, splitTags } from "./projects";
 import { adminClient, adminConfigured } from "./supabase/admin";
 
 // Token auth for /api/v1. Every query below runs with the service key (no RLS), so each one is scoped to the token's organization by hand.
@@ -36,7 +36,7 @@ export function taskFields(b: Record<string, unknown>): Record<string, unknown> 
     priority: (v) => (PRIORITIES as readonly unknown[]).includes(v) ? v : undefined,
     start_date: (v) => nullable(v, (x) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x)) ? x : undefined)),
     due_date: (v) => nullable(v, (x) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x)) ? x : undefined)),
-    tags: (v) => (Array.isArray(v) && v.length <= 20 && v.every((x) => typeof x === "string" && x.trim().length > 0 && x.length <= 40 && !x.includes(",")) ? v.map((x: string) => x.trim()) : undefined),
+    tags: (v) => (Array.isArray(v) && v.length <= 20 && v.every((x) => typeof x === "string" && x.trim().length > 0 && x.length <= 40 && !x.includes(",")) ? splitTags(v.join(",")) : undefined),
     assignee_id: (v) => nullable(v, (x) => (typeof x === "string" && UUID.test(x) ? x : undefined)),
   };
   for (const [k, rule] of Object.entries(rules)) {

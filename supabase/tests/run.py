@@ -382,7 +382,7 @@ begin
   raise exception 'SCENARIO_OK';
 end"""
 
-SCENARIOS["subtasks and comments: staff edit, comments only removable by author or owner"] = """
+SCENARIOS["subtasks and comments: staff edit, only the owner removes subtasks, comments only by author or owner"] = """
 declare pr uuid; pt uuid; ca uuid; st uuid;
 begin
   <<AS_A>>
@@ -398,11 +398,12 @@ begin
   assert (select count(*) from public.project_comments) = 2, 'staff cannot comment';
   assert pg_temp.affected(format('update public.project_comments set body = ''edited'' where id = %L', ca)) = 0, 'comments can be edited';
   assert pg_temp.affected('delete from public.project_comments where created_by = auth.uid()') = 1, 'staff cannot delete their own comment';
-  assert pg_temp.affected(format('delete from public.project_subtasks where id = %L', st)) = 1, 'staff cannot remove a subtask';
+  assert pg_temp.affected(format('delete from public.project_subtasks where id = %L', st)) = 0, 'staff can remove a subtask';
   insert into public.project_comments (task_id, body) values (pt, 'again from staff');
   reset role;
   <<AS_A>>
   assert pg_temp.affected('delete from public.project_comments') = 2, 'owner cannot delete comments';
+  assert pg_temp.affected(format('delete from public.project_subtasks where id = %L', st)) = 1, 'owner cannot remove a subtask';
   insert into public.project_subtasks (task_id, title) values (pt, 'x');
   insert into public.project_comments (task_id, body) values (pt, 'y');
   delete from public.project_tasks;
