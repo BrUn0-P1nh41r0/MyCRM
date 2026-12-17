@@ -8,6 +8,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const b = await readBody(req);
   const f = b && taskFields(b);
   if (!f || !Object.keys(f).length) return bad();
-  const { data, error } = await c.admin.from("project_tasks").update(f).eq("id", id).eq("organization_id", c.org).select("*").maybeSingle();
+  const { data, error } = await c.admin.from("project_tasks").update({ ...f, api_editor: c.user }).eq("id", id).eq("organization_id", c.org).select("*").maybeSingle();
   return error ? bad() : data ? json({ task: data }) : notFound();
 }

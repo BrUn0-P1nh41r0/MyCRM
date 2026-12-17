@@ -3,7 +3,8 @@ import { getT } from "@/i18n";
 import { todayLisbon } from "@/lib/calendar";
 import { runStale } from "@/lib/automations-run";
 import { canDelete } from "@/lib/role";
-import { adminClient, adminConfigured } from "@/lib/supabase/admin";
+import { adminConfigured } from "@/lib/supabase/admin";
+import { teamMembers } from "@/lib/team";
 import { createClient } from "@/lib/supabase/server";
 import { AutoRefresh } from "../auto-refresh";
 import { createTask } from "../actions";
@@ -18,6 +19,7 @@ import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 const DONE_SHOWN = 30;
+const COMMENTS_SHOWN = 100; // newest per task; older ones stay in the database
 
 export default async function Tasks({ searchParams }: { searchParams: Promise<{ client?: string; error?: string }> }) {
   const { client, error } = await searchParams;
@@ -28,7 +30,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const [{ data: auth }, mayDelete, data, contacts, deals] = await Promise.all([
     supabase.auth.getClaims(),
     canDelete(supabase),
-    allRows((a, b) => supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,status,priority,notes,deal_id,contact_id,contacts(id,full_name,companies(id,name)),deals(id,title,companies(id,name),contacts(id,full_name,companies(id,name))),task_subtasks(id,title,done,created_at),task_comments(id,body,created_by,created_at)").order("due_date").order("due_time", { nullsFirst: true }).order("id").range(a, b)),
+    allRows((a, b) => supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,status,priority,notes,deal_id,contact_id,contacts(id,full_name,companies(id,name)),deals(id,title,companies(id,name),contacts(id,full_name,companies(id,name))),task_subtasks(id,title,done,created_at),task_comments(id,body,created_by,created_at)").order("due_date").order("due_time", { nullsFirst: true }).order("id").order("created_at", { ascending: false, referencedTable: "task_comments" }).limit(COMMENTS_SHOWN, { referencedTable: "task_comments" }).range(a, b)),
     allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
     allRows((a, b) => supabase.from("deals").select("id,title,contact_id").order("title").order("id").range(a, b)),
   ]);
@@ -36,9 +38,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   let members: { id: string; label: string }[] = [];
   if (adminConfigured() && data.some((k) => k.task_comments?.length)) {
     const { data: org } = await supabase.rpc("current_org_id");
-    const admin = adminClient();
-    const { data: ms } = org ? await admin.from("memberships").select("user_id").eq("organization_id", org) : { data: null };
-    members = await Promise.all((ms ?? []).map(async (m) => ({ id: m.user_id, label: (await admin.auth.admin.getUserById(m.user_id)).data.user?.email ?? m.user_id })));
+    if (org) members = await teamMembers(org);
   }
   // A task belongs to its deal's client; without a deal (or a deal without a client), to its contact's.
   const all = data.map((k) => {
