@@ -93,7 +93,13 @@ The internal project **MyCRM** on the live board holds the backlog (see section 
 
 ## 6. Open items and ideas
 
-**PR "Clients on Pipeline and Tasks, task boards, My tasks": migrations 0022 and 0023 are already applied on live (see section 10). Before merging, Bruno runs the small migration 0024 (`tasks.status` and `priority` become required) in the Supabase SQL editor; the app works without it, so the order does not matter.** After the merge: add 0022, 0023 and 0024 to the applied list in section 2 and run `npm run test:db` (not run in the session that wrote them; they were tested in PGlite on top of 0001-0021).
+**PR "Clients on Pipeline and Tasks, task boards, My tasks" is merged and tested live (section 10); migrations 0022, 0023 and 0024 are applied on live.** Still to do by the coding chat: add 0022-0024 to the applied-migrations list in section 2 and run `npm run test:db` (never run for these; the tester checked the same things by hand in rolled-back transactions on live).
+
+**Open cards on the MyCRM board (all low, in To do, from the tester's pre-merge review; take them in one small PR if Bruno agrees):**
+1. History: show who made a change done through the API. The log trigger uses `auth.uid()`, which is empty for the service role, so API changes show as "Someone". Idea: store the API token's user as the author.
+2. API tags: ignore case when removing duplicates. The app collapses "Web" and "web" (`splitTags` in `src/lib/projects.ts`); `taskFields` in `src/lib/api.ts` accepts `["a","A"]` as two tags.
+3. Cap what is loaded on each 5 s refresh: the project page and the Tasks page load every history line, comment and subtask, and Tasks asks the login service once per team member per refresh when any task has a comment. Fine today, grows with use.
+4. Decide with Bruno: staff can delete subtasks (migration 0018 says a subtask line is part of editing the task) while section 1 says deleting is owner-only. Either keep it and say so in section 1, or restrict subtask deletes to the owner.
 
 MyCRM project board: nothing open from the old to-do list. Bruno rotated `TOKEN_ENCRYPTION_KEY` himself (reported 2026-12-16). Decided by Bruno on 2026-12-16, do not reopen unless asked: gaps in quote numbering after deleting a draft stay, and the API gets no rate limit.
 
