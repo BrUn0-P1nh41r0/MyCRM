@@ -7,6 +7,7 @@ const acme = { id: "1", name: "Acme" }, ana = { id: "2", full_name: "Ana" };
 test("a deal belongs to its company, else to its contact, else to nobody", () => {
   assert.deepEqual(clientOf({ companies: acme, contacts: ana }), { key: "company:1", name: "Acme" });
   assert.deepEqual(clientOf({ companies: null, contacts: [ana] }), { key: "contact:2", name: "Ana" });
+  assert.deepEqual(clientOf({ contacts: { ...ana, companies: acme } }), { key: "company:1", name: "Acme" });
   assert.equal(clientOf({ companies: null, contacts: null }), null);
   assert.equal(clientOf(null), null);
 });

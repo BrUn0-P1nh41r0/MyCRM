@@ -1,12 +1,12 @@
-// Who a deal or task belongs to, for the client list on Pipeline and Tasks: the company, or the person when there is no company.
+// Who a deal or task belongs to, for the client list on Pipeline and Tasks: its company, else its person's company, else the person.
 export type Client = { key: string; name: string };
 type One<T> = T | T[] | null | undefined;
-export type Party = { companies?: One<{ id: string; name: string }>; contacts?: One<{ id: string; full_name: string }> };
+export type Party = { companies?: One<{ id: string; name: string }>; contacts?: One<{ id: string; full_name: string; companies?: One<{ id: string; name: string }> }> };
 
 const one = <T>(v: One<T>) => (Array.isArray(v) ? v[0] : v) ?? null;
 
 export function clientOf(p: Party | null | undefined): Client | null {
-  const company = one(p?.companies), contact = one(p?.contacts);
+  const contact = one(p?.contacts), company = one(p?.companies) ?? one(contact?.companies);
   if (company) return { key: `company:${company.id}`, name: company.name };
   if (contact) return { key: `contact:${contact.id}`, name: contact.full_name };
   return null;

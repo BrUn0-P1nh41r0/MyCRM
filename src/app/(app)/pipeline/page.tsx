@@ -17,7 +17,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
   const { error, client } = await searchParams;
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
   const [data, contacts, companies, { data: profile }] = await Promise.all([
-    allRows((a, b) => supabase.from("deals").select("id,title,stage,value_once,value_monthly,contacts(id,full_name),companies(id,name)").order("created_at", { ascending: false }).order("id").range(a, b)),
+    allRows((a, b) => supabase.from("deals").select("id,title,stage,value_once,value_monthly,contacts(id,full_name,companies(id,name)),companies(id,name)").order("created_at", { ascending: false }).order("id").range(a, b)),
     allRows((a, b) => supabase.from("contacts").select("id,full_name,company_id").order("full_name").order("id").range(a, b)),
     allRows((a, b) => supabase.from("companies").select("id,name").order("name").order("id").range(a, b)),
     supabase.from("profiles").select("pipeline_hidden").maybeSingle(),

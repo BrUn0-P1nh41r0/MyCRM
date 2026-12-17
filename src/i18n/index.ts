@@ -141,7 +141,7 @@ const ptPT: Dict = {
   moveUp: "Subir", moveDown: "Descer",
   myTasks: "As minhas tarefas", assignedToMe: "Atribuídas a mim", overdueFollowUps: "Seguimentos em atraso", nothingAssigned: "Não tem tarefas em aberto atribuídas.",
   clients: "Clientes", allClients: "Todos os clientes", noClient: "Sem cliente",
-  startDate: "Data de início", clearStartDate: "Limpar data de início", startAfterDue: "A data de início tem de ser anterior ou igual ao prazo.", tagsPlaceholder: "Adicionar etiquetas, separadas por vírgulas", kindLabel: "Tipo", you: "Você", someone: "Alguém", actTitle: "Título",
+  startDate: "Data de início", clearStartDate: "Limpar data de início", startAfterDue: "A data de início tem de ser anterior ou igual ao prazo.", tagsPlaceholder: "Adicionar etiquetas, separadas por vírgulas", kindLabel: "Tipo", you: "Tu", someone: "Alguém", actTitle: "Título",
   prevTask: "Tarefa anterior", nextTask: "Tarefa seguinte", add: "Adicionar", filters: "Filtros", any: "todos", next7days: "Próximos 7 dias", noDate: "Sem data", clearFilters: "Limpar filtros",
 };
 

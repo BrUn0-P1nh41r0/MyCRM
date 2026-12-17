@@ -315,7 +315,7 @@ function Comments({ actions, task, members, t, mayDelete, userId }: { actions: T
             <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{c.body}</p>
           </div>
         ) : a && (
-          <p key={a.id} data-activity className="px-2.5 text-xs text-zinc-500 [overflow-wrap:anywhere]">{activityText(a, t, members, userId)}, {fmtDateTime(a.created_at)}</p>
+          <p key={a.id} data-activity className="px-2.5 text-xs text-zinc-500 [overflow-wrap:anywhere]">{activityText(a, t, members, userId)} · {fmtDateTime(a.created_at)}</p>
         ))}
       </div>
       <form action={actions.addComment.bind(null, task.id)} className="flex flex-col gap-2 border-t border-zinc-800 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

@@ -28,7 +28,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const [{ data: auth }, mayDelete, data, contacts, deals] = await Promise.all([
     supabase.auth.getClaims(),
     canDelete(supabase),
-    allRows((a, b) => supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,status,priority,notes,deal_id,contact_id,contacts(id,full_name,companies(id,name)),deals(id,title,companies(id,name),contacts(id,full_name)),task_subtasks(id,title,done,created_at),task_comments(id,body,created_by,created_at)").order("due_date").order("due_time", { nullsFirst: true }).order("id").range(a, b)),
+    allRows((a, b) => supabase.from("tasks").select("id,title,kind,due_date,due_time,done_at,status,priority,notes,deal_id,contact_id,contacts(id,full_name,companies(id,name)),deals(id,title,companies(id,name),contacts(id,full_name,companies(id,name))),task_subtasks(id,title,done,created_at),task_comments(id,body,created_by,created_at)").order("due_date").order("due_time", { nullsFirst: true }).order("id").range(a, b)),
     allRows((a, b) => supabase.from("contacts").select("id,full_name").order("full_name").order("id").range(a, b)),
     allRows((a, b) => supabase.from("deals").select("id,title,contact_id").order("title").order("id").range(a, b)),
   ]);
