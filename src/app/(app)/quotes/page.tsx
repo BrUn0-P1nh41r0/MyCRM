@@ -24,7 +24,7 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<{
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t.quotes}</h1>
-        <Modal button={`+ ${t.createQuote}`} title={t.createQuote} closeLabel={t.cancel} className="shrink-0 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover">
+        <Modal errors={{ "*": t.quoteNotOk, company: t.quoteNeedsCompany, mismatch: t.pairMismatch }} button={`+ ${t.createQuote}`} title={t.createQuote} closeLabel={t.cancel} className="shrink-0 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover">
           <form action={createQuote} className="grid grid-cols-2 gap-2">
             <CompanyContact companies={companies} contacts={contacts} requiredCompany labels={{ company: t.company, contact: t.contact, none: t.none }} className={input} />
             <select name="language" aria-label={t.language} className={input}><option value="pt-PT">Português</option><option value="en">English</option></select>

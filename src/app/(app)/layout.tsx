@@ -11,7 +11,8 @@ import { PageWidth } from "./page-width";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
   const { data } = await supabase.auth.getClaims();
-  const name = String(data?.claims.email ?? "").split("@")[0];
+  const { data: me } = await supabase.from("profiles").select("full_name").maybeSingle(); // row-level security: only your own row
+  const name = me?.full_name || String(data?.claims.email ?? "").split("@")[0];
   return (
     <div className="flex flex-1 flex-col">
       <NavMenu brand={(

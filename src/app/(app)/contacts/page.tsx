@@ -33,7 +33,7 @@ export default async function Contacts({ searchParams }: { searchParams: Promise
           <Modal button={t.importCsv} title={t.importCsv} closeLabel={t.cancel} keepOpen className="rounded-lg border border-zinc-700 px-3 py-2 text-sm hover:bg-zinc-800">
             <ImportForm t={t} />
           </Modal>
-          <Modal button={`+ ${t.newContact}`} title={t.newContact} closeLabel={t.cancel} className="shrink-0 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover">
+          <Modal errors={{ "*": t.projectError }} button={`+ ${t.newContact}`} title={t.newContact} closeLabel={t.cancel} className="shrink-0 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover">
             <form action={createContact} className="grid grid-cols-2 gap-2">
               <input name="full_name" required placeholder={t.name} className={input} />
               <input name="email" type="email" placeholder={t.email} className={input} />

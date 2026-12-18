@@ -67,7 +67,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
           <h1 className="text-2xl font-semibold">{t.tasks}</h1>
           <Link href="/my-tasks" className="text-sm text-zinc-400 hover:text-white">{t.myTasks} →</Link>
           <span className="flex-1" />
-          <Modal button={`+ ${t.addTask}`} title={t.newTask} closeLabel={t.cancel} className="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover">
+          <Modal errors={{ "*": t.projectError }} button={`+ ${t.addTask}`} title={t.newTask} closeLabel={t.cancel} className="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover">
             <form action={createTask} className="grid grid-cols-2 gap-2">
               <input name="title" required placeholder={t.taskTitle} aria-label={t.taskTitle} className={`${input} col-span-2`} />
               <select name="kind" aria-label={t.kindLabel} className={`${input} col-span-2`}>{KINDS.map((k) => <option key={k} value={k}>{tr[k]}</option>)}</select>
