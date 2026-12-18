@@ -13,8 +13,8 @@ import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; mail?: string; synced?: string; more?: string; staff?: string; restore?: string }> }) {
-  const [{ error, saved, mail, synced, more, staff, restore }, t] = await Promise.all([searchParams, getT()]);
+export default async function Settings({ searchParams }: { searchParams: Promise<{ nameerror?: string; namesaved?: string; error?: string; saved?: string; mail?: string; synced?: string; more?: string; staff?: string; restore?: string }> }) {
+  const [{ nameerror, namesaved, error, saved, mail, synced, more, staff, restore }, t] = await Promise.all([searchParams, getT()]);
   const supabase = await createClient();
   const [{ data: o }, conn, { data: templates }] = await Promise.all([
     supabase.from("organizations").select("*").limit(1).single(),
@@ -38,6 +38,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{t.yourName}</h1>
+      {namesaved && <p className="text-sm text-green-700">{t.saved}</p>}
+      {nameerror && <p role="alert" className="text-sm text-red-600">{t.projectError}</p>}
       <form action={saveName} className="flex gap-2">
         <input name="full_name" defaultValue={myName} maxLength={80} placeholder={t.yourName} aria-label={t.yourName} className={`${input} min-w-0 flex-1`} />
         <Submit className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.save}</Submit>

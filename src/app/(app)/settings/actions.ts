@@ -13,7 +13,7 @@ export async function saveName(f: FormData) {
   const { data: { user } } = await supabase.auth.getUser();
   const { data, error } = await supabase.from("profiles").update({ full_name: text(f, "full_name")?.slice(0, 80) ?? null }).eq("id", user?.id ?? "").select("id");
   revalidatePath("/", "layout"); // the menu in the layout shows the name
-  redirect(`/settings?${error || !data?.length ? "error=1" : "saved=1"}`);
+  redirect(`/settings?${error || !data?.length ? "nameerror=1" : "namesaved=1"}`);
 }
 
 export async function saveSettings(f: FormData) {

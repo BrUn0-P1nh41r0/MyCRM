@@ -10,8 +10,8 @@ export async function setLocale(locale: Locale) {
   (await cookies()).set("lang", locale, { path: "/", maxAge: 60 * 60 * 24 * 365 });
   // Stay on the page you were on (the address you came from, same site only).
   const h = await headers();
-  let to = "/";
-  try { const u = new URL(h.get("referer") ?? ""); if (u.host === h.get("host")) to = u.pathname + u.search; } catch { /* no referer: Home */ }
+  let to = "/"; // only a path with a single leading slash is accepted, never //other-site
+  try { const u = new URL(h.get("referer") ?? ""); if (u.host === h.get("host") && /^\/(?![/\\])/.test(u.pathname)) to = u.pathname + u.search; } catch { /* no referer: Home */ }
   redirect(to);
 }
 
