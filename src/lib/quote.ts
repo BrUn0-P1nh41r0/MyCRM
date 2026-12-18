@@ -25,3 +25,11 @@ export function eur(c: number, locale: "pt-PT" | "en") {
   const frac = String(abs % 100).padStart(2, "0");
   return `${c < 0 ? "-" : ""}${whole}${locale === "en" ? "." : ","}${frac} €`;
 }
+
+// Colours of the status badge on the Quotes list.
+export const QUOTE_BADGE: Record<string, string> = {
+  draft: "bg-zinc-700/60 text-zinc-200",
+  sent: "bg-sky-500/20 text-sky-300",
+  accepted: "bg-green-500/20 text-green-300",
+  rejected: "bg-red-500/20 text-red-300",
+};

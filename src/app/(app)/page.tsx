@@ -1,4 +1,4 @@
-import { locales, getLocale, getT } from "@/i18n";
+import { getLocale, getT } from "@/i18n";
 import { todayLisbon } from "@/lib/calendar";
 import { runStale } from "@/lib/automations-run";
 import { allRows } from "@/lib/paged";
@@ -9,12 +9,9 @@ import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { TaskRow, type TaskItem } from "./tasks/task-row";
 import { Tile } from "./tile";
-import { setLocale, signOut } from "../actions";
-import { Submit } from "@/app/(app)/submit";
 
 export default async function Home() {
   const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
-  const { data } = await supabase.auth.getClaims();
   await runStale(supabase).catch(() => {});
   const today = todayLisbon();
   const [mayDelete, { data: due }, { count: overdue }, deals] = await Promise.all([
@@ -31,10 +28,9 @@ export default async function Home() {
   const r = buildReport(deals.map((d) => ({ ...d, value_once: Number(d.value_once), value_monthly: Number(d.value_monthly) })) as ReportDeal[], []);
   const tr = t as unknown as Record<string, string>;
   const money = (n: number) => eur(Math.round(n * 100), locale);
-  const email = String(data?.claims.email ?? "");
   return (
     <main className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{t.welcome}, {email.split("@")[0]}</h1>
+      <h1 className="sr-only">{t.appName}</h1>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label={t.mrr} value={money(r.mrr)} note={`${t.arr}: ${money(r.arr)}`} />
         <Tile label={t.openPipelineOnce} value={money(r.pipeline.openOnce)} note={`${t.weightedForecast}: ${money(r.pipeline.weightedOnce)}`} />
@@ -62,19 +58,6 @@ export default async function Home() {
             ))}
           </ul>
         </section>
-      </div>
-      <div className="flex items-center justify-end gap-4 text-sm text-zinc-500">
-        <div className="flex items-center gap-2">
-          <span>{t.language}:</span>
-          {locales.map((l) => (
-            <form key={l} action={setLocale.bind(null, l)}>
-              <button className={l === locale ? "font-bold text-white underline" : ""}>{l}</button>
-            </form>
-          ))}
-        </div>
-        <form action={signOut}>
-          <Submit className="rounded-lg border px-3 py-1.5">{t.signOut}</Submit>
-        </form>
       </div>
     </main>
   );

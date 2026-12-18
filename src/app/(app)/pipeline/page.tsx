@@ -10,6 +10,7 @@ import { allRows } from "@/lib/paged";
 import { Tile } from "../tile";
 import { CompanyContact } from "../company-contact";
 import { Submit } from "@/app/(app)/submit";
+import { Modal } from "../modal";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -36,7 +37,19 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
       <ClientSidebar path="/pipeline" current={client} labels={t} items={all.map((d) => ({ client: d.client, open: isOpen(d.stage) }))} />
       <div className="flex min-w-0 flex-1 flex-col gap-6">
       <AutoRefresh />
-      <h1 className="text-2xl font-semibold">{t.pipeline}</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">{t.pipeline}</h1>
+        <Modal button={`+ ${t.newDeal}`} title={t.newDeal} closeLabel={t.cancel} className="shrink-0 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover">
+          <form action={createDeal} className="grid grid-cols-2 gap-2">
+            <input name="title" required placeholder={t.dealTitle} className={`${input} col-span-2`} />
+            <input name="value_once" inputMode="decimal" placeholder={t.valueOnce} className={input} />
+            <input name="value_monthly" inputMode="decimal" placeholder={t.valueMonthly} className={input} />
+            <CompanyContact key={client ?? "all"} company={client?.startsWith("company:") ? client.slice(8) : ""} contact={client?.startsWith("contact:") ? client.slice(8) : ""} companies={companies} contacts={contacts} labels={{ company: t.company, contact: t.contact, none: t.none }} className={input} />
+            <input name="expected_close" type="date" aria-label={t.expectedClose} className={input} />
+            <Submit className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</Submit>
+          </form>
+        </Modal>
+      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile label={t.openDeals} value={String(s.openCount)} />
         <Tile label={t.openValue} value={`${eur(s.openOnce)} + ${eur(s.openMonthly)}${t.perMonth}`} />
@@ -45,15 +58,6 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
       </div>
       <Board deals={deals} t={t} locale={locale} initialHidden={(profile?.pipeline_hidden ?? []) as Stage[]} />
       {error === "mismatch" && <p role="alert" className="text-sm text-red-600">{t.pairMismatch}</p>}
-      <form action={createDeal} className="grid grid-cols-2 gap-2">
-        <h2 className="col-span-2 font-semibold">{t.newDeal}</h2>
-        <input name="title" required placeholder={t.dealTitle} className={`${input} col-span-2`} />
-        <input name="value_once" inputMode="decimal" placeholder={t.valueOnce} className={input} />
-        <input name="value_monthly" inputMode="decimal" placeholder={t.valueMonthly} className={input} />
-        <CompanyContact key={client ?? "all"} company={client?.startsWith("company:") ? client.slice(8) : ""} contact={client?.startsWith("contact:") ? client.slice(8) : ""} companies={companies} contacts={contacts} labels={{ company: t.company, contact: t.contact, none: t.none }} className={input} />
-        <input name="expected_close" type="date" aria-label={t.expectedClose} className={input} />
-        <Submit className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.create}</Submit>
-      </form>
       </div>
     </div>
   );
