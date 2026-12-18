@@ -140,6 +140,17 @@ Rules for testing on live: read-only by default (GET pages, `GET /api/v1/*`). An
 
 Newest first. One block per PR, with the date, what was checked, what was not, and anything odd. Open PRs get a PR comment instead.
 
+### PR "Visual pass: name menu, pop-up forms, scrolling boards", live check after the merge (2026-12-18): all passed (60 checks, 0 failures)
+
+Deploy READY on main `dd18837` (`dub1`), Vercel runtime errors: none. Tested with a throwaway owner and staff (`@test.invalid`) and made-up data in a throwaway organization, deleted afterwards; real data checked after: 5 tasks, 33 project tasks (26 + the 7 visual cards), 1 API token, 1 organization, test users and organization gone. The same 60 checks ran before the merge on a local copy, with the same result.
+- Welcome line gone; name menu (Settings, Sign out) opens and closes with Escape, click outside and the keyboard, works in Portuguese, inside the hamburger menu on a phone, staff sees own name, Sign out works.
+- Language footer on 11 pages, bottom right, pt-PT/en switch works.
+- Pipeline: "+ New deal" pop-up (Escape, click outside, x, empty title stays open, create works); stages in one row that scrolls sideways; drag between stages persists; a 32-card Lead column scrolls inside itself and ends inside the screen; same for Tasks and the project board.
+- Pop-ups: new company (invalid NIF shows the error inside it), new contact, Import CSV, Create quote, Automations. Companies, Contacts and Quotes are tables; quote badges Draft grey, Sent blue, Accepted green, Rejected red.
+- No sideways page scroll on 11 pages at 390, 820 and 1280 px in English and Portuguese.
+- Not fixed from the tester's PR comment (Bruno decides): (1) the name in the menu is the part of the email before the @, which can be an odd handle; better a name field in Settings; (2) on tablet-size screens the Pipeline column ends 95 px below the screen (820x900); (3) the Automations button says "+ Automations", should be "+ New automation"; (4) pop-ups that close on submit lose what was typed if the server refuses it.
+- Not checked: Safari, a real iPhone or iPad, a screen reader, real data, slow network.
+
 ### PR "API author, lighter refresh, owner-only subtasks", live check after the merge (2026-12-17): all passed (29 checks, 0 failures)
 
 Migration 0025 was run on live by the tester at Bruno's request, before the merge (dry run in a rolled-back transaction first). After the merge (deploy READY, main `b7445cb`) the tester used throwaway owner and staff accounts (`@test.invalid`) and a throwaway API token in a throwaway organization, all deleted afterwards. Real data checked after: 5 tasks, 26 project tasks, 1 real API token, 0 test users, test organization gone. Vercel runtime errors: none.
