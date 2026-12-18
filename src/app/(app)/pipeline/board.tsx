@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { STAGE_DOT, STAGES, type Stage } from "@/lib/pipeline";
 import { moveDeal, setHiddenStages } from "../actions";
 
@@ -11,6 +11,17 @@ export type BoardDeal = {
 
 export function Board({ deals, t, locale, initialHidden }: { deals: BoardDeal[]; t: Record<string, string>; locale: string; initialHidden: Stage[] }) {
   const [pending, start] = useTransition();
+  // Column height = screen height minus where the board starts, so it fills the screen at any size.
+  const boardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const fit = () => {
+      const el = boardRef.current;
+      if (el) el.style.setProperty("--col-h", `${window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 24}px`);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
   const [lostFor, setLostFor] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState(false);
@@ -43,7 +54,7 @@ export function Board({ deals, t, locale, initialHidden }: { deals: BoardDeal[];
         })}
         {hidden.length > 0 && <button type="button" onClick={() => save([])} className="px-2 py-1 text-xs text-accent hover:underline">{t.showAll}</button>}
       </div>
-      <div className={`flex gap-3 overflow-x-auto pb-2 ${pending ? "opacity-60" : ""}`}>
+      <div ref={boardRef} className={`flex gap-3 overflow-x-auto pb-2 ${pending ? "opacity-60" : ""}`}>
         {STAGES.filter((s) => !hidden.includes(s)).map((stage) => {
           const list = deals.filter((d) => d.stage === stage);
           return (
@@ -52,7 +63,7 @@ export function Board({ deals, t, locale, initialHidden }: { deals: BoardDeal[];
               aria-label={t[stage]}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { const id = e.dataTransfer.getData("text/plain"); if (id) move(id, stage); }}
-              className="flex max-h-[max(24rem,calc(100dvh-28rem))] w-72 shrink-0 flex-col rounded-xl border border-zinc-800 bg-zinc-900/50 p-2"
+              className="flex max-h-[max(24rem,var(--col-h,calc(100dvh-28rem)))] w-72 shrink-0 flex-col rounded-xl border border-zinc-800 bg-zinc-900/50 p-2"
             >
               <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold">
                 <span className={`size-2 rounded-full ${STAGE_DOT[stage]}`} aria-hidden />
