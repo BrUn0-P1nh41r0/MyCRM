@@ -52,7 +52,7 @@ export function Board({ deals, t, locale, initialHidden }: { deals: BoardDeal[];
               aria-label={t[stage]}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { const id = e.dataTransfer.getData("text/plain"); if (id) move(id, stage); }}
-              className="flex max-h-[max(24rem,calc(100dvh-22rem))] w-72 shrink-0 flex-col rounded-xl border border-zinc-800 bg-zinc-900/50 p-2"
+              className="flex max-h-[max(24rem,calc(100dvh-28rem))] w-72 shrink-0 flex-col rounded-xl border border-zinc-800 bg-zinc-900/50 p-2"
             >
               <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold">
                 <span className={`size-2 rounded-full ${STAGE_DOT[stage]}`} aria-hidden />

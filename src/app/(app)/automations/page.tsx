@@ -18,7 +18,7 @@ export default async function Automations() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t.automations}</h1>
-        <Modal button={`+ ${t.automations}`} title={t.automations} closeLabel={t.cancel} className="shrink-0 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover">
+        <Modal button={`+ ${t.newAutomation}`} title={t.automations} closeLabel={t.cancel} className="shrink-0 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover">
           <form action={createAutomation} className="grid grid-cols-2 gap-2">
             <select name="trigger" aria-label={t.automations} className={input}>
               <option value="enter">{t.trigEnter}</option>
