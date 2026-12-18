@@ -95,6 +95,16 @@ The internal project **MyCRM** on the live board holds the backlog (see section 
 
 **Merged and tested live (section 10): the PR "API author, lighter refresh, owner-only subtasks"; migrations 0022-0025 are all applied on live.** Notes from it: API changes carry their author through `project_tasks.api_editor` (the API route writes it on every task update); the project page and Tasks load only the newest 100 comments and 50 history lines per task; team names come from `src/lib/team.ts` (cached 60 s per server instance); subtask deletes are owner-only. Still to do: run `npm run test:db` (needs the Supabase access token; never run for 0022-0025, the tester checked the same things by hand on live), and check the 50-line history cap and the Portuguese text on the new screens.
 
+**Visual pass, asked by Bruno on 2026-12-18 (7 cards on the MyCRM board, tag `visual`, medium, in To do; take them in this order, one small PR each or two if they fit together):**
+1. Remove the "welcome" line from the top bar.
+2. Replace the Settings link with the logged-in person's name; clicking it opens a dropdown with Settings and Logout for now.
+3. Language picker: Bruno wants it at the bottom, he prefers the right side. The tester suggests the new name dropdown is also fine and keeps the bar clean; ask Bruno if unsure.
+4. Pipeline: "New deal" becomes a button that opens a pop-up, like Projects and Tasks.
+5. Pipeline: the stages become one row that scrolls sideways (Bruno said earlier he did not want it; he now thinks it fits the site better). Keep drag between stages and the column totals.
+6. Pipeline, Projects and Tasks: the board area must never be taller than the screen; a column with more cards than fit scrolls inside it (wheel or drag) so every card can be reached.
+7. Every other form (companies, contacts, quotes, automations and so on) becomes a button plus pop-up; tables look better; Quotes status (Draft, Sent, Accepted, Declined, and any other that exists in the code) shows as a colour-coded badge.
+After each: tester checks phone, iPad and wide screens, Portuguese and English, Escape and click-outside on every new pop-up, and no sideways page scroll.
+
 MyCRM project board (2026-12-17): the PR "API author, lighter refresh, owner-only subtasks" is merged, migration 0025 is applied on live and tested there (section 10); its four cards (API author in history, API tags case, cap on the refresh load, staff subtask delete) are moved to Done with a comment each. All 26 cards are Done, nothing is open. Staff subtask delete is decided: owner-only. nothing open from the old to-do list. Bruno rotated `TOKEN_ENCRYPTION_KEY` himself (reported 2026-12-16). Decided by Bruno on 2026-12-16, do not reopen unless asked: gaps in quote numbering after deleting a draft stay, and the API gets no rate limit.
 
 Ruflo (2026-12-16): the MCP server `claude-flow` is registered on Bruno's Mac only (local scope), running `@claude-flow/cli@3.88.0` installed in `~/.ruflo-mcp` with `--ignore-scripts`. Its `CLAUDE_FLOW_MCP_TOOLS` filter only hides tools, it does not block them: the deny list in `.claude/settings.json` is the protection, so do not re-add `mcp__claude-flow__*` or `npx claude-flow*` to `allow`, and re-check the deny list when upgrading. The four ruflo plugins are not installed; they run in-process with full access and have not been code-reviewed.
