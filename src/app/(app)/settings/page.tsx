@@ -5,7 +5,7 @@ import { canDelete } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { adminClient, adminConfigured } from "@/lib/supabase/admin";
 import { createTemplate, deleteTemplate, disconnectMail, syncNow } from "../mail-actions";
-import { restoreBackup, saveSettings } from "./actions";
+import { restoreBackup, saveName, saveSettings } from "./actions";
 import { ApiTokens } from "./api-tokens";
 import { tokenExpiry } from "@/lib/api-token";
 import { changePassword, createStaff, removeStaff } from "./staff-actions";
@@ -13,8 +13,8 @@ import { Submit } from "@/app/(app)/submit";
 
 const input = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; mail?: string; synced?: string; more?: string; staff?: string; restore?: string }> }) {
-  const [{ error, saved, mail, synced, more, staff, restore }, t] = await Promise.all([searchParams, getT()]);
+export default async function Settings({ searchParams }: { searchParams: Promise<{ nameerror?: string; namesaved?: string; error?: string; saved?: string; mail?: string; synced?: string; more?: string; staff?: string; restore?: string }> }) {
+  const [{ nameerror, namesaved, error, saved, mail, synced, more, staff, restore }, t] = await Promise.all([searchParams, getT()]);
   const supabase = await createClient();
   const [{ data: o }, conn, { data: templates }] = await Promise.all([
     supabase.from("organizations").select("*").limit(1).single(),
@@ -23,6 +23,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   ]);
   const tr = t as unknown as Record<string, string>;
   const { data: { user } } = await supabase.auth.getUser();
+  const myName = (await supabase.from("profiles").select("full_name").maybeSingle()).data?.full_name ?? "";
   const { data: members } = await supabase.from("memberships").select("user_id,role").order("created_at");
   const mayDelete = await canDelete(supabase);
   const isOwner = !!members?.some((m) => m.user_id === user?.id && m.role === "owner");
@@ -36,7 +37,15 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const mailMsg = mail === "connected" ? t.mailConnected : mail === "disconnected" ? t.mailDisconnected : mail === "reconnect" ? t.mailReconnect : mail === "notConnected" ? t.mailNotConnected : mail ? t.mailError : null;
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{t.companyDetails}</h1>
+      <h1 className="text-2xl font-semibold">{t.yourName}</h1>
+      {namesaved && <p className="text-sm text-green-700">{t.saved}</p>}
+      {nameerror && <p role="alert" className="text-sm text-red-600">{t.projectError}</p>}
+      <form action={saveName} className="flex gap-2">
+        <input name="full_name" defaultValue={myName} maxLength={80} placeholder={t.yourName} aria-label={t.yourName} className={`${input} min-w-0 flex-1`} />
+        <Submit className="rounded-lg bg-accent px-3 py-2 font-medium text-white hover:bg-accent-hover">{t.save}</Submit>
+      </form>
+
+      <h1 className="mt-6 text-2xl font-semibold">{t.companyDetails}</h1>
       {error === "nif" && <p className="text-sm text-red-600">{t.invalidNif}</p>}
       {error === "1" && <p className="text-sm text-red-600">{t.quoteNotOk}</p>}
       {saved && <p className="text-sm text-green-700">{t.saved}</p>}

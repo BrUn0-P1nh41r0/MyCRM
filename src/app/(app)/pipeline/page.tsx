@@ -39,7 +39,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
       <AutoRefresh />
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t.pipeline}</h1>
-        <Modal button={`+ ${t.newDeal}`} title={t.newDeal} closeLabel={t.cancel} className="shrink-0 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover">
+        <Modal errors={{ "*": t.projectError, mismatch: t.pairMismatch }} button={`+ ${t.newDeal}`} title={t.newDeal} closeLabel={t.cancel} className="shrink-0 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover">
           <form action={createDeal} className="grid grid-cols-2 gap-2">
             <input name="title" required placeholder={t.dealTitle} className={`${input} col-span-2`} />
             <input name="value_once" inputMode="decimal" placeholder={t.valueOnce} className={input} />

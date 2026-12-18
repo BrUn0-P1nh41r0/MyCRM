@@ -1,10 +1,20 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cleanNif, isValidNif } from "@/lib/nif";
 import { createClient } from "@/lib/supabase/server";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
+
+// Your own display name (shown in the menu and as the author of changes). Empty = back to the email handle.
+export async function saveName(f: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data, error } = await supabase.from("profiles").update({ full_name: text(f, "full_name")?.slice(0, 80) ?? null }).eq("id", user?.id ?? "").select("id");
+  revalidatePath("/", "layout"); // the menu in the layout shows the name
+  redirect(`/settings?${error || !data?.length ? "nameerror=1" : "namesaved=1"}`);
+}
 
 export async function saveSettings(f: FormData) {
   const nif = cleanNif(String(f.get("nif") ?? "")) || null;

@@ -11,12 +11,12 @@ export type BoardDeal = {
 
 export function Board({ deals, t, locale, initialHidden }: { deals: BoardDeal[]; t: Record<string, string>; locale: string; initialHidden: Stage[] }) {
   const [pending, start] = useTransition();
-  // Column height = screen height minus where the board starts, so it fills the screen at any size.
+  // Column height = screen height minus where the board starts and the footer under it, so it fills the screen at any size.
   const boardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const fit = () => {
       const el = boardRef.current;
-      if (el) el.style.setProperty("--col-h", `${window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 24}px`);
+      if (el) el.style.setProperty("--col-h", `${window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - (document.querySelector("footer")?.offsetHeight ?? 0) - 32}px`);
     };
     fit();
     window.addEventListener("resize", fit);
