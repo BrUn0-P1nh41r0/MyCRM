@@ -43,7 +43,7 @@ export function Board({ deals, t, locale, initialHidden }: { deals: BoardDeal[];
         })}
         {hidden.length > 0 && <button type="button" onClick={() => save([])} className="px-2 py-1 text-xs text-accent hover:underline">{t.showAll}</button>}
       </div>
-      <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 ${pending ? "opacity-60" : ""}`}>
+      <div className={`flex gap-3 overflow-x-auto pb-2 ${pending ? "opacity-60" : ""}`}>
         {STAGES.filter((s) => !hidden.includes(s)).map((stage) => {
           const list = deals.filter((d) => d.stage === stage);
           return (
@@ -52,14 +52,14 @@ export function Board({ deals, t, locale, initialHidden }: { deals: BoardDeal[];
               aria-label={t[stage]}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { const id = e.dataTransfer.getData("text/plain"); if (id) move(id, stage); }}
-              className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-2"
+              className="flex max-h-[max(24rem,calc(100dvh-22rem))] w-72 shrink-0 flex-col rounded-xl border border-zinc-800 bg-zinc-900/50 p-2"
             >
               <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold">
                 <span className={`size-2 rounded-full ${STAGE_DOT[stage]}`} aria-hidden />
                 <span className="min-w-0 truncate">{t[stage]}</span>
                 <span className="ml-auto whitespace-nowrap text-xs font-normal text-zinc-500">{list.length ? `${list.length} · ${eur(list.reduce((n, d) => n + d.value_once, 0))}` : 0}</span>
               </h2>
-              <ul className="flex min-h-8 flex-col gap-1.5">
+              <ul className="flex min-h-8 flex-col gap-1.5 overflow-y-auto">
                 {list.map((d) => (
                   <li key={d.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", d.id)}
                     className="cursor-grab rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-sm hover:border-zinc-600">

@@ -95,12 +95,12 @@ export function ProjectBoard({ projectId, projectName, tasks, members, t, mayDel
           return (
             <section key={status} aria-label={t[`ps_${status}`]} onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { const id = e.dataTransfer.getData("text/plain"); setOverId(null); if (id) move(id, status); }}
-              className="min-w-0 rounded-xl border border-zinc-800 bg-zinc-900/50 p-2">
+              className="flex min-w-0 flex-col rounded-xl border border-zinc-800 bg-zinc-900/50 p-2 sm:max-h-[max(24rem,calc(100dvh-14rem))]">
               <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold">
                 <span className={`size-2 rounded-full ${STATUS_DOT[status]}`} aria-hidden />{t[`ps_${status}`]}
                 <span className="ml-auto text-xs font-normal text-zinc-500">{list.length}</span>
               </h2>
-              <ul className="flex min-h-8 flex-col gap-1.5">
+              <ul className="flex min-h-8 flex-col gap-1.5 overflow-y-auto">
                 {list.map((k, i) => (
                   <li key={k.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", k.id)}
                     onDragOver={(e) => { e.preventDefault(); setOverId(k.id); }} onDragLeave={() => setOverId(null)}

@@ -1,11 +1,17 @@
 import Link from "next/link";
-import { getT } from "@/i18n";
+import { getLocale, getT, locales } from "@/i18n";
+import { createClient } from "@/lib/supabase/server";
+import { setLocale, signOut } from "../actions";
+import { Submit } from "./submit";
+import { UserMenu } from "./user-menu";
 import { NavLink } from "./nav-link";
 import { NavMenu } from "./nav-menu";
 import { PageWidth } from "./page-width";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const t = await getT();
+  const [t, locale, supabase] = await Promise.all([getT(), getLocale(), createClient()]);
+  const { data } = await supabase.auth.getClaims();
+  const name = String(data?.claims.email ?? "").split("@")[0];
   return (
     <div className="flex flex-1 flex-col">
       <NavMenu brand={(
@@ -22,9 +28,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <NavLink href="/tasks">{t.tasks}</NavLink>
         <NavLink href="/calendar">{t.calendar}</NavLink>
         <NavLink href="/companies">{t.companies}</NavLink>
-        <NavLink href="/settings" className="lg:ml-auto">{t.settings}</NavLink>
+        <UserMenu name={name} settings={t.settings} signOutForm={<form action={signOut}><Submit>{t.signOut}</Submit></form>} />
       </NavMenu>
       <PageWidth>{children}</PageWidth>
+      <footer className="flex items-center justify-end gap-2 px-6 pb-4 text-sm text-zinc-500">
+        <span>{t.language}:</span>
+        {locales.map((l) => (
+          <form key={l} action={setLocale.bind(null, l)}>
+            <button className={l === locale ? "font-bold text-white underline" : ""}>{l}</button>
+          </form>
+        ))}
+      </footer>
     </div>
   );
 }
